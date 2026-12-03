@@ -6,11 +6,17 @@ import {
 } from '../contracts';
 import { getBiomeProfile } from '../data/biomes';
 import { UI_STRINGS } from '../data/localization';
-import { getRaceDef } from '../data/races';
+import {
+  RACE_TORCH_BONUS_SECONDS,
+  getRaceDef,
+  isRaceBonusTorchCheckpoint,
+} from '../data/races';
 import { checkAchievements, grantPickupReward } from './progression';
 
 /**
  * Starts one of the 5 quantized checkpoint races (duration = musicLoopCount * 2.7247s).
+ * Supports both canonical IDs (`Race_Beach`..`Race_Abyss`) and retail scene aliases
+ * (`CaveArenaRace0`, `Dungeon3Race0`, `Dungeon3Race1`, `Temple3Race0`, `Temple3Race1`).
  */
 export function startRace(
   state: SimState,
@@ -27,13 +33,15 @@ export function startRace(
   state.race.nextCheckpointIndex = 0;
   state.race.totalCheckpoints = course.checkpointCount;
 
-  // Position player cleanly at the first checkpoint lead-in if in matching scene
+  // Position player cleanly at the first checkpoint tangent lead-in when in matching scene
   const firstCp = course.checkpoints[0];
   if (firstCp && state.sceneId === course.sceneId) {
     state.player.pos.x = firstCp.pos.x;
     state.player.pos.y = firstCp.pos.y - 3.0;
     state.player.prevPos.x = state.player.pos.x;
     state.player.prevPos.y = state.player.pos.y;
+    state.player.lastSafePos.x = state.player.pos.x;
+    state.player.lastSafePos.y = state.player.pos.y;
     state.player.vel.x = 0;
     state.player.vel.y = 0;
   }
@@ -69,7 +77,8 @@ export function getActiveRaceCourse(state: SimState): RaceCourseDef | undefined 
 }
 
 /**
- * Pure 50Hz checkpoint race step with quantized 2.7247s loop ticks and win/loss resolution.
+ * Pure 50Hz checkpoint race step with quantized 2.7247s loop ticks,
+ * +1.8s bonus torch/ring gates, and WinRace / WinAllRaces resolution.
  */
 export function stepRace(
   state: SimState,
@@ -86,7 +95,7 @@ export function stepRace(
   const prevTime = state.race.timeRemaining;
   state.race.timeRemaining = Math.max(0, state.race.timeRemaining - dt);
 
-  // Rhythmic tick on quantized music-loop boundaries
+  // Rhythmic tick on quantized 2.7247s music-loop boundaries
   const prevLoopBucket = Math.floor(prevTime / RACE_MUSIC_LOOP_SECONDS);
   const currLoopBucket = Math.floor(state.race.timeRemaining / RACE_MUSIC_LOOP_SECONDS);
   if (currLoopBucket < prevLoopBucket && state.race.timeRemaining > 0) {
@@ -103,6 +112,20 @@ export function stepRace(
     if (dist <= targetCp.radius + 0.65) {
       const hitIndex = state.race.nextCheckpointIndex;
       state.race.nextCheckpointIndex += 1;
+
+      // Award +1.8s bonus time on highlighted torch/ring gates
+      if (isRaceBonusTorchCheckpoint(course.id, hitIndex)) {
+        state.race.timeRemaining = Number(
+          (state.race.timeRemaining + RACE_TORCH_BONUS_SECONDS).toFixed(3),
+        );
+        emit({ type: 'sfx', sfx: 'RaceTime', pos: { ...targetCp.pos }, pitch: 1.25, volume: 0.8 });
+        emit({
+          type: 'toast',
+          text: `Bonus Ring! +${RACE_TORCH_BONUS_SECONDS.toFixed(1)}s`,
+          tone: 'info',
+        });
+      }
+
       emit({
         type: 'race_checkpoint',
         raceId: course.id,

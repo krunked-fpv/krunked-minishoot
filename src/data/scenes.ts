@@ -11,6 +11,16 @@ import {
 } from '../contracts';
 import { OVERWORLD_SCENE } from './scenes_overworld';
 import { CAVE_EXTRA_SCENE, CAVE_SCENE, TOWER_SCENE } from './scenes_caves_tower';
+import {
+  CAVE_ARENA_SCENE,
+  DUNGEON2_SCENE,
+  DUNGEON3_SCENE,
+  DUNGEON4_SCENE,
+  DUNGEON5_SCENE,
+  SNOW_SCENE,
+  TEMPLE2_SCENE,
+  TEMPLE3_SCENE,
+} from './scenes_dungeons';
 
 function wall(
   id: string,
@@ -278,218 +288,57 @@ const TEMPLE1_SCENE: WorldSceneDef = {
 };
 
 // ============================================================================
-// CAVE ARENA (25 Portals matching retail exact count while keeping center combat
-//             arena X[-22..22], Y[-16..22] & spawn (0,-10) / (0,-8) 100% open!)
+// NON-PLAYABLE CORE BOOT SCENES
 // ============================================================================
 
-const CAVE_ARENA_PORTALS: readonly PortalDef[] = [
-  // 1. Main Exit to Overworld Desert/Arena Entrance
-  {
-    id: 'portal_cavearena_to_overworld',
-    fromScene: 'CaveArena',
-    toScene: 'Overworld',
-    pos: { x: 0, y: -18 },
-    targetPos: { x: 164, y: -100 },
-    radius: 2.3,
-    label: 'Return to Overworld',
-  },
-  // 2..21. 10 Stage Trial Bays (5 West pairs + 5 East pairs cleanly along outer corridors!)
-  ...[0, 1, 2, 3, 4].flatMap((idx): PortalDef[] => {
-    const y = -12 + idx * 10;
-    return [
-      {
-        id: `portal_arena_stage_${idx + 1}_in`,
-        fromScene: 'CaveArena',
-        toScene: 'CaveArena',
-        pos: { x: -26, y },
-        targetPos: { x: -34, y: y + 4 },
-        radius: 1.5,
-        label: `Stage ${idx + 1} Ready Bay`,
-      },
-      {
-        id: `portal_arena_stage_${idx + 1}_out`,
-        fromScene: 'CaveArena',
-        toScene: 'CaveArena',
-        pos: { x: -38, y },
-        targetPos: { x: -22, y: y + 4 },
-        radius: 1.5,
-        label: 'Arena Floor',
-      },
-    ];
-  }),
-  ...[5, 6, 7, 8, 9].flatMap((idx): PortalDef[] => {
-    const y = -12 + (idx - 5) * 10;
-    return [
-      {
-        id: `portal_arena_stage_${idx + 1}_in`,
-        fromScene: 'CaveArena',
-        toScene: 'CaveArena',
-        pos: { x: 26, y },
-        targetPos: { x: 34, y: y + 4 },
-        radius: 1.5,
-        label: `Stage ${idx + 1} Ready Bay`,
-      },
-      {
-        id: `portal_arena_stage_${idx + 1}_out`,
-        fromScene: 'CaveArena',
-        toScene: 'CaveArena',
-        pos: { x: 38, y },
-        targetPos: { x: 22, y: y + 4 },
-        radius: 1.5,
-        label: 'Arena Floor',
-      },
-    ];
-  }),
-  // 22..25. 4 North Gallery & Spectator Shortcut Portals (2 Bidirectional Pairs)
-  { id: 'portal_arena_gallery_w_a', fromScene: 'CaveArena', toScene: 'CaveArena', pos: { x: -16, y: 34 }, targetPos: { x: 10, y: 34 }, radius: 1.5, label: 'East Gallery' },
-  { id: 'portal_arena_gallery_e_a', fromScene: 'CaveArena', toScene: 'CaveArena', pos: { x: 16, y: 34 }, targetPos: { x: -10, y: 34 }, radius: 1.5, label: 'West Gallery' },
-  { id: 'portal_arena_hall_s_w', fromScene: 'CaveArena', toScene: 'CaveArena', pos: { x: -16, y: -18 }, targetPos: { x: 10, y: -18 }, radius: 1.5, label: 'South East Hall' },
-  { id: 'portal_arena_hall_s_e', fromScene: 'CaveArena', toScene: 'CaveArena', pos: { x: 16, y: -18 }, targetPos: { x: -10, y: -18 }, radius: 1.5, label: 'South West Hall' },
-];
-
-const CAVE_ARENA_SCENE: WorldSceneDef = {
-  id: 'CaveArena',
-  buildIndex: 5,
-  displayName: 'Cavern Arena',
-  playable: true,
-  defaultBiome: 'Arena',
-  defaultRegion: 'None',
-  cellSize: GRID_CELL_SIZE,
-  bounds: { x: -42, y: -22, w: 84, h: 60 },
-  defaultSpawn: { x: 0, y: -10 },
-  biomeZones: [
-    {
-      id: 'CaveArena_default_zone',
-      biome: 'Arena',
-      regionId: 'None',
-      bounds: { x: -42, y: -22, w: 84, h: 60 },
-    },
-  ],
-  obstacles: [
-    ...frameRoomWalls('CaveArena_frame', { x: -42, y: -22, w: 84, h: 60 }, 2),
-    // Low spectator balustrades separating outer stage corridors from central combat ring
-    lowFence('arena_rail_nw', -23, 24, 14, 2),
-    lowFence('arena_rail_ne', 9, 24, 14, 2),
-  ],
-  springboards: [],
-  portals: CAVE_ARENA_PORTALS,
-  checkpoints: [
-    {
-      id: 'cp_cavearena_entry',
-      sceneId: 'CaveArena',
-      regionId: 'None',
-      pos: { x: 0, y: -6 },
-      isTeleportBeacon: true,
-      displayName: 'Cavern Arena',
-    },
-  ],
-  pickups: [],
-  enemies: [],
-  bossIds: [],
-  npcs: [],
-};
-
-// ============================================================================
-// REMAINING REGISTERED SCENES (Wave 2B Expandable — Validated Exact Portal Counts!)
-// ============================================================================
-
-function makeSimpleArenaScene(opts: {
+function makeBootScene(opts: {
   id: SceneId;
   buildIndex: number;
   displayName: string;
-  playable: boolean;
-  defaultBiome: WorldSceneDef['defaultBiome'];
-  defaultRegion: WorldSceneDef['defaultRegion'];
   bounds: Rect;
-  defaultSpawn: { x: number; y: number };
-  returnPortalPos?: { x: number; y: number };
-  returnTargetPos?: { x: number; y: number };
-  extraPortals?: readonly PortalDef[];
-  bossIds?: readonly string[];
-  hasDeadBossShrine?: boolean;
-  deadBossShrinePos?: { x: number; y: number };
-  pickups?: WorldSceneDef['pickups'];
-  enemies?: WorldSceneDef['enemies'];
-  npcs?: WorldSceneDef['npcs'];
 }): WorldSceneDef {
-  const basePortals: PortalDef[] =
-    opts.playable && opts.returnPortalPos && opts.returnTargetPos
-      ? [
-          {
-            id: `portal_${opts.id.toLowerCase()}_to_overworld`,
-            fromScene: opts.id,
-            toScene: 'Overworld',
-            pos: opts.returnPortalPos,
-            targetPos: opts.returnTargetPos,
-            radius: 2.3,
-            label: 'Return to Overworld',
-          },
-        ]
-      : [];
-
   return {
     id: opts.id,
     buildIndex: opts.buildIndex,
     displayName: opts.displayName,
-    playable: opts.playable,
-    defaultBiome: opts.defaultBiome,
-    defaultRegion: opts.defaultRegion,
+    playable: false,
+    defaultBiome: 'Overworld',
+    defaultRegion: 'None',
     cellSize: GRID_CELL_SIZE,
     bounds: opts.bounds,
-    defaultSpawn: opts.defaultSpawn,
+    defaultSpawn: { x: 0, y: 0 },
     biomeZones: [
       {
         id: `${opts.id}_default_zone`,
-        biome: opts.defaultBiome,
-        regionId: opts.defaultRegion,
+        biome: 'Overworld',
+        regionId: 'None',
         bounds: opts.bounds,
       },
     ],
-    obstacles: opts.playable ? frameRoomWalls(`${opts.id}_frame`, opts.bounds, 2) : [],
+    obstacles: [],
     springboards: [],
-    portals: [...basePortals, ...(opts.extraPortals ?? [])],
-    checkpoints: opts.playable
-      ? [
-          {
-            id: `cp_${opts.id.toLowerCase()}_entry`,
-            sceneId: opts.id,
-            regionId: opts.defaultRegion,
-            pos: { x: opts.defaultSpawn.x, y: opts.defaultSpawn.y + 3 },
-            isTeleportBeacon: true,
-            displayName: opts.displayName,
-          },
-        ]
-      : [],
-    pickups: opts.pickups ?? [],
-    enemies: opts.enemies ?? [],
-    bossIds: opts.bossIds ?? [],
-    hasDeadBossShrine: opts.hasDeadBossShrine,
-    deadBossShrinePos: opts.deadBossShrinePos,
-    npcs: opts.npcs ?? [],
+    portals: [] as readonly PortalDef[],
+    checkpoints: [],
+    pickups: [],
+    enemies: [],
+    bossIds: [],
+    npcs: [],
   };
 }
 
 export const WORLD_SCENES: Record<SceneId, WorldSceneDef> = {
-  '-Main': makeSimpleArenaScene({
+  '-Main': makeBootScene({
     id: '-Main',
     buildIndex: 0,
     displayName: 'Title Sanctuary',
-    playable: false,
-    defaultBiome: 'Overworld',
-    defaultRegion: 'None',
     bounds: { x: -20, y: -14, w: 40, h: 28 },
-    defaultSpawn: { x: 0, y: 0 },
   }),
 
-  '-GlobalObjects': makeSimpleArenaScene({
+  '-GlobalObjects': makeBootScene({
     id: '-GlobalObjects',
     buildIndex: 1,
     displayName: 'Core Registry',
-    playable: false,
-    defaultBiome: 'Overworld',
-    defaultRegion: 'None',
     bounds: { x: -10, y: -10, w: 20, h: 20 },
-    defaultSpawn: { x: 0, y: 0 },
   }),
 
   Overworld: OVERWORLD_SCENE,
@@ -498,222 +347,14 @@ export const WORLD_SCENES: Record<SceneId, WorldSceneDef> = {
   CaveArena: CAVE_ARENA_SCENE,
   Tower: TOWER_SCENE,
   Dungeon1: DUNGEON1_SCENE,
-
-  Dungeon2: makeSimpleArenaScene({
-    id: 'Dungeon2',
-    buildIndex: 8,
-    displayName: 'Gale Bastion (Dungeon II)',
-    playable: true,
-    defaultBiome: 'Dungeon',
-    defaultRegion: 'Forest',
-    bounds: { x: -24, y: -6, w: 48, h: 64 },
-    defaultSpawn: { x: 0, y: 2 },
-    returnPortalPos: { x: 0, y: -2 },
-    returnTargetPos: { x: -190, y: 54 },
-    bossIds: ['Dungeon2_Boss2'],
-    pickups: [
-      { id: 'd2_skill_supershot', sceneId: 'Dungeon2', pos: { x: -14, y: 16 }, kind: 'Skill', itemId: 'Supershot', amount: 1 },
-      { id: 'd2_hp_1', sceneId: 'Dungeon2', pos: { x: 14, y: 16 }, kind: 'HpShard', amount: 1 },
-      { id: 'd2_crystal_boss', sceneId: 'Dungeon2', pos: { x: 0, y: 52 }, kind: 'CrystalBoss', amount: 1 },
-    ],
-    enemies: [
-      { id: 'd2_fighter_1', family: 'Fighter', tier: 2, size: 'Medium', level: 3, pos: { x: -8, y: 18 } },
-      { id: 'd2_bouncer_1', family: 'Bouncer', tier: 2, size: 'Medium', level: 3, pos: { x: 8, y: 18 } },
-    ],
-  }),
-
-  Dungeon3: makeSimpleArenaScene({
-    id: 'Dungeon3',
-    buildIndex: 9,
-    displayName: 'Dune Citadel (Dungeon III)',
-    playable: true,
-    defaultBiome: 'Desert',
-    defaultRegion: 'Desert',
-    bounds: { x: -24, y: -6, w: 48, h: 66 },
-    defaultSpawn: { x: 0, y: 2 },
-    returnPortalPos: { x: 0, y: -2 },
-    returnTargetPos: { x: 188, y: 44 },
-    bossIds: ['Dungeon3_Boss3'],
-    pickups: [
-      { id: 'd3_skill_hover', sceneId: 'Dungeon3', pos: { x: 14, y: 16 }, kind: 'Skill', itemId: 'Hover', amount: 1 },
-      { id: 'd3_hp_1', sceneId: 'Dungeon3', pos: { x: -14, y: 16 }, kind: 'HpShard', amount: 1 },
-      { id: 'd3_crystal_boss', sceneId: 'Dungeon3', pos: { x: 0, y: 54 }, kind: 'CrystalBoss', amount: 1 },
-    ],
-    enemies: [
-      { id: 'd3_slider_1', family: 'Slider', tier: 3, size: 'Medium', level: 4, pos: { x: -8, y: 20 } },
-      { id: 'd3_junker_1', family: 'Junker', tier: 3, size: 'Medium', level: 4, pos: { x: 8, y: 20 } },
-    ],
-  }),
-
-  // Dungeon4 intentionally has ZERO live bosses — hosts BossDead4 monument shrine only!
-  Dungeon4: makeSimpleArenaScene({
-    id: 'Dungeon4',
-    buildIndex: 10,
-    displayName: 'Monument of Silence (Dungeon IV)',
-    playable: true,
-    defaultBiome: 'DeadVillage',
-    defaultRegion: 'Swamp',
-    bounds: { x: -20, y: -6, w: 40, h: 42 },
-    defaultSpawn: { x: 0, y: 2 },
-    returnPortalPos: { x: 0, y: -2 },
-    returnTargetPos: { x: -196, y: -176 },
-    bossIds: [],
-    hasDeadBossShrine: true,
-    deadBossShrinePos: { x: 0, y: 20 },
-    pickups: [
-      { id: 'd4_lore_4', sceneId: 'Dungeon4', pos: { x: 0, y: 26 }, kind: 'LoreTablet', itemId: 'LorePickup4', amount: 1 },
-    ],
-  }),
-
-  Dungeon5: makeSimpleArenaScene({
-    id: 'Dungeon5',
-    buildIndex: 11,
-    displayName: 'Abyssal Sanctum (Dungeon V)',
-    playable: true,
-    defaultBiome: 'Void',
-    defaultRegion: 'Abyss',
-    bounds: { x: -28, y: -6, w: 56, h: 72 },
-    defaultSpawn: { x: 0, y: 2 },
-    returnPortalPos: { x: 0, y: -2 },
-    returnTargetPos: { x: 0, y: 210 },
-    extraPortals: [
-      {
-        id: 'portal_dungeon5_west_to_overworld',
-        fromScene: 'Dungeon5',
-        toScene: 'Overworld',
-        pos: { x: -22, y: 10 },
-        targetPos: { x: -28, y: 210 },
-        radius: 2.0,
-        label: 'Abyssal West Gate',
-      },
-      {
-        id: 'portal_dungeon5_east_to_overworld',
-        fromScene: 'Dungeon5',
-        toScene: 'Overworld',
-        pos: { x: 22, y: 10 },
-        targetPos: { x: 28, y: 210 },
-        radius: 2.0,
-        label: 'Abyssal East Gate',
-      },
-      {
-        id: 'portal_dungeon5_victory',
-        fromScene: 'Dungeon5',
-        toScene: 'Overworld',
-        pos: { x: 0, y: 61 },
-        targetPos: { x: 0, y: 4 },
-        radius: 2.2,
-        label: 'Return to Emerald Town',
-      },
-    ],
-    bossIds: ['Dungeon5_Miniboss_DarkerA', 'Dungeon5_Miniboss_DarkerB', 'Dungeon5_Boss4'],
-    enemies: [
-      { id: 'd5_blocker_1', family: 'Dungeon5BulletBlocker', tier: 3, size: 'Big', level: 7, pos: { x: -8, y: 12 } },
-      { id: 'd5_blocker_2', family: 'Dungeon5BulletBlocker', tier: 3, size: 'Big', level: 7, pos: { x: 8, y: 12 } },
-    ],
-  }),
-
+  Dungeon2: DUNGEON2_SCENE,
+  Dungeon3: DUNGEON3_SCENE,
+  Dungeon4: DUNGEON4_SCENE,
+  Dungeon5: DUNGEON5_SCENE,
   Temple1: TEMPLE1_SCENE,
-
-  Temple2: makeSimpleArenaScene({
-    id: 'Temple2',
-    buildIndex: 13,
-    displayName: 'Temple of Time',
-    playable: true,
-    defaultBiome: 'Temple',
-    defaultRegion: 'Forest',
-    bounds: { x: -22, y: -6, w: 44, h: 58 },
-    defaultSpawn: { x: 0, y: 2 },
-    returnPortalPos: { x: 0, y: -2 },
-    returnTargetPos: { x: -168, y: -28 },
-    extraPortals: [
-      {
-        id: 'portal_temple2_exit',
-        fromScene: 'Temple2',
-        toScene: 'Overworld',
-        pos: { x: 6, y: 47 },
-        targetPos: { x: -168, y: -28 },
-        radius: 2.1,
-        label: 'Return to Whispering Grove',
-      },
-    ],
-    bossIds: ['Temple2_Miniboss_ScarabB'],
-    pickups: [
-      { id: 't2_power_slow', sceneId: 'Temple2', pos: { x: 0, y: 46 }, kind: 'Power', itemId: 'Slow', amount: 1 },
-    ],
-  }),
-
-  Temple3: makeSimpleArenaScene({
-    id: 'Temple3',
-    buildIndex: 14,
-    displayName: 'Temple of Spirits',
-    playable: true,
-    defaultBiome: 'Temple',
-    defaultRegion: 'Desert',
-    bounds: { x: -22, y: -6, w: 44, h: 58 },
-    defaultSpawn: { x: 0, y: 2 },
-    returnPortalPos: { x: 0, y: -2 },
-    returnTargetPos: { x: 204, y: -44 },
-    extraPortals: [
-      {
-        id: 'portal_temple3_exit',
-        fromScene: 'Temple3',
-        toScene: 'Overworld',
-        pos: { x: 6, y: 47 },
-        targetPos: { x: 204, y: -44 },
-        radius: 2.1,
-        label: 'Return to Amber Dunes',
-      },
-    ],
-    bossIds: ['Temple3_Miniboss_ScarabC'],
-    pickups: [
-      { id: 't3_power_ally', sceneId: 'Temple3', pos: { x: 0, y: 46 }, kind: 'Power', itemId: 'Ally', amount: 1 },
-    ],
-  }),
-
-  Snow: makeSimpleArenaScene({
-    id: 'Snow',
-    buildIndex: 15,
-    displayName: 'Frostcrown Summit',
-    playable: true,
-    defaultBiome: 'Snow',
-    defaultRegion: 'Abyss',
-    bounds: { x: -26, y: -6, w: 52, h: 64 },
-    defaultSpawn: { x: 0, y: 2 },
-    returnPortalPos: { x: 0, y: -2 },
-    returnTargetPos: { x: 110, y: 208 },
-    extraPortals: [
-      {
-        id: 'portal_snow_west_to_overworld',
-        fromScene: 'Snow',
-        toScene: 'Overworld',
-        pos: { x: -20, y: 12 },
-        targetPos: { x: 94, y: 210 },
-        radius: 2.0,
-        label: 'Frostcrown West Trail',
-      },
-      {
-        id: 'portal_snow_summit_return',
-        fromScene: 'Snow',
-        toScene: 'Overworld',
-        pos: { x: 0, y: 52 },
-        targetPos: { x: 0, y: 4 },
-        radius: 2.2,
-        label: 'Return to Emerald Town',
-      },
-    ],
-    bossIds: ['Snow_BossTrueLast'],
-    npcs: [
-      {
-        id: 'UnchosenPurpleSnow',
-        sceneId: 'Snow',
-        pos: { x: -10, y: 12 },
-        startsCrystalized: false,
-        displayName: 'Summit Shade',
-        role: 'special',
-        dialogLines: ['At the crown of winter awaits the Primordial Architect. Cleanse the sky!'],
-      },
-    ],
-  }),
+  Temple2: TEMPLE2_SCENE,
+  Temple3: TEMPLE3_SCENE,
+  Snow: SNOW_SCENE,
 };
 
 export const ALL_WORLD_SCENES: readonly WorldSceneDef[] = SCENE_IDS.map((id) => WORLD_SCENES[id]);

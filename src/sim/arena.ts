@@ -24,7 +24,7 @@ function spawnArenaWave(
     spawnEncounterWave(state, wave.spawns, emit);
   }
   if (wave.bossId) {
-    spawnBossIntoState(state, wave.bossId, emit, { x: 0, y: 10 });
+    spawnBossIntoState(state, wave.bossId, emit, { x: 0, y: 12 });
   }
   return true;
 }
@@ -57,6 +57,8 @@ export function startArenaStage(
     state.player.pos.y = -8;
     state.player.prevPos.x = 0;
     state.player.prevPos.y = -8;
+    state.player.lastSafePos.x = 0;
+    state.player.lastSafePos.y = -8;
     state.player.vel.x = 0;
     state.player.vel.y = 0;
   }
@@ -95,16 +97,24 @@ export function stepArena(
     return;
   }
 
-  // Wait until all enemies and active boss in current wave are defeated
+  // Wait until all non-blocker enemies and active boss in current wave are defeated
   const liveHostiles = state.enemies.some((e) => !e.invincibleBlocker);
   if (liveHostiles || state.activeBoss !== null) {
     return;
   }
 
+  // Clear stray hostile bullets cleanly between waves / on stage clear
+  state.bullets = state.bullets.filter((b) => b.fromPlayer);
+
   // Advance to next wave if available
   const nextWaveIndex = state.arena.waveIndex + 1;
   if (nextWaveIndex < stage.waves.length) {
     state.arena.waveIndex = nextWaveIndex;
+    emit({
+      type: 'toast',
+      text: `${stage.displayName} — Wave ${nextWaveIndex + 1}/${stage.waves.length}`,
+      tone: 'info',
+    });
     spawnArenaWave(state, stage.stageIndex, nextWaveIndex, emit);
     return;
   }
