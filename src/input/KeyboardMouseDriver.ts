@@ -54,9 +54,6 @@ const MENU_REPEAT_INTERVAL_MS = 110;
  */
 export const KEYBOARD_ACTION_DEFAULTS: Record<string, string> = {
   ...DEFAULT_KEYBINDS,
-  boost: 'ShiftLeft',
-  slowMove: 'ControlLeft',
-  interact: 'KeyF',
 };
 
 const GAME_PREVENT_DEFAULT_CODES = new Set<string>([

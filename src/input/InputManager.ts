@@ -148,6 +148,11 @@ export class InputManager {
     }
   }
 
+  /** Automatically hides the touch overlay whenever modals (Options/Title/Inventory/Shop/Pause) are open. */
+  setGameplayActive(active: boolean): void {
+    this.touch.setGameplayActive(active);
+  }
+
   getGamepadCalibrations(): readonly GamepadCalibrationReport[] {
     return this.gamepad.getCalibrations();
   }

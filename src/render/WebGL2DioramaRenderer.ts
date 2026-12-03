@@ -899,11 +899,21 @@ export class WebGL2DioramaRenderer {
       }
       drawCalls += this.cliffBatch.flush();
 
+      // Build alive destructible ID set so destroyed CrystalWalls / obstacles & their shadows vanish immediately
+      const aliveDestructibleIds = new Set<string>();
+      for (let i = 0; i < state.destructibles.length; i++) {
+        const d = state.destructibles[i];
+        if (!d.destroyed && d.hp > 0) {
+          aliveDestructibleIds.add(d.id);
+        }
+      }
+
       // 2B: Soft angled cast shadows for elevated cliffs, walls, doors, crystal walls
       this.cliffBatch.reset();
       for (let i = 0; i < scene.obstacles.length; i++) {
         const obs = scene.obstacles[i];
         if (obs.tileKind === 'BossDoor' && state.openedDoors[obs.id]) continue;
+        if ((obs.destructible || obs.tileKind === 'CrystalWall') && !aliveDestructibleIds.has(obs.id)) continue;
         const k = tileKindToCliffShaderKind(obs.tileKind);
         if (k !== 0 && k !== 1 && k !== 2 && k !== 5 && k !== 6) continue;
         const b = obs.bounds;
@@ -919,6 +929,7 @@ export class WebGL2DioramaRenderer {
       for (let i = 0; i < scene.obstacles.length; i++) {
         const obs = scene.obstacles[i];
         if (obs.tileKind === 'BossDoor' && state.openedDoors[obs.id]) continue;
+        if ((obs.destructible || obs.tileKind === 'CrystalWall') && !aliveDestructibleIds.has(obs.id)) continue;
         const k = tileKindToCliffShaderKind(obs.tileKind);
         if (k !== 0 && k !== 1 && k !== 2 && k !== 5 && k !== 6) continue;
         const b = obs.bounds;
@@ -1969,11 +1980,18 @@ export class WebGL2DioramaRenderer {
     // ========================================================================
     if (settings.radialLightingEnabled) {
       const ambRgb = hexToRgb(biomeProfile.ambientLight);
-      const ambInt = clamp(biomeProfile.ambientIntensity, 0.14, 1.0);
+      const ambInt = clamp(biomeProfile.ambientIntensity, 0.22, 1.0);
+      // Lift dark dungeon ambient floor gently so terraced stone walls stay readable while preserving cozy lantern mood
+      const clearLift = ambInt < 0.7 ? 0.14 * (1.0 - ambInt) : 0.0;
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, lightRt.fbo);
       gl.viewport(0, 0, lightRt.width, lightRt.height);
-      gl.clearColor(ambRgb.r * ambInt, ambRgb.g * ambInt, ambRgb.b * ambInt, 1.0);
+      gl.clearColor(
+        clamp(ambRgb.r * ambInt + clearLift, 0, 1),
+        clamp(ambRgb.g * ambInt + clearLift, 0, 1),
+        clamp(ambRgb.b * ambInt + clearLift * 1.15, 0, 1),
+        1.0,
+      );
       gl.clear(gl.COLOR_BUFFER_BIT);
 
       gl.enable(gl.BLEND);
@@ -1981,13 +1999,13 @@ export class WebGL2DioramaRenderer {
 
       this.lightBatch.reset();
 
-      // Darkness boost factor so caves/dungeons/primordial feel dramatically lit by warm ship lantern
+      // Darkness boost factor so caves/dungeons/primordial feel dramatically yet warmly lit by ship lantern
       const darkBoost = clamp(1.0 - ambInt, 0, 0.85);
 
       // Hero ship warm storybook lantern + thruster light
-      const lanternR = 6.8 + darkBoost * 4.2;
-      const lanternInt = 0.24 + darkBoost * 0.92;
-      this.lightBatch.addLight(px, py, lanternR, 1.0, 0.92, 0.74, lanternInt, 1.9);
+      const lanternR = 8.4 + darkBoost * 5.2;
+      const lanternInt = 0.34 + darkBoost * 1.05;
+      this.lightBatch.addLight(px, py, lanternR, 1.0, 0.93, 0.78, lanternInt, 1.85);
       if (isSpiritDash) {
         this.lightBatch.addLight(px, py, 5.2, 0.361, 0.847, 0.945, 0.75, 1.8);
       } else if (player.isBoosting) {
@@ -2121,10 +2139,19 @@ export class WebGL2DioramaRenderer {
           : 0;
 
     const tintRgb = hexToRgb(biomeProfile.tint);
-    const effectiveBloom =
-      biomeProfile.bloomIntensity + slowMoFactor * CAMERA_JUICE_CONSTANTS.slowMotionBloom * 0.45;
-    const effectiveSaturation =
-      biomeProfile.saturation + slowMoFactor * (CAMERA_JUICE_CONSTANTS.slowMotionSaturation / 100);
+    const effectiveBloom = clamp(
+      biomeProfile.bloomIntensity * 0.65 +
+        slowMoFactor * CAMERA_JUICE_CONSTANTS.slowMotionBloom * 0.45,
+      0.0,
+      1.35,
+    );
+    // Normalize retail Unity [-100, +100] color grading offsets (0 = neutral) to shader multipliers (1.0 = neutral)
+    const effectiveSaturation = clamp(
+      1.0 + (biomeProfile.saturation + slowMoFactor * CAMERA_JUICE_CONSTANTS.slowMotionSaturation) / 100,
+      0.2,
+      2.0,
+    );
+    const effectiveContrast = clamp(1.0 + biomeProfile.contrast / 100, 0.5, 2.0);
 
     gl.useProgram(this.compositeProg);
     gl.activeTexture(gl.TEXTURE0);
@@ -2140,8 +2167,8 @@ export class WebGL2DioramaRenderer {
     gl.uniform1i(this.uComposite.lightTex, 2);
 
     gl.uniform3f(this.uComposite.tint, tintRgb.r, tintRgb.g, tintRgb.b);
-    gl.uniform1f(this.uComposite.saturation, Math.max(0.2, effectiveSaturation));
-    gl.uniform1f(this.uComposite.contrast, biomeProfile.contrast);
+    gl.uniform1f(this.uComposite.saturation, effectiveSaturation);
+    gl.uniform1f(this.uComposite.contrast, effectiveContrast);
     gl.uniform1f(this.uComposite.vignette, biomeProfile.vignette);
     gl.uniform1f(this.uComposite.fogDensity, biomeProfile.fogDensity);
     gl.uniform1f(this.uComposite.bloomIntensity, effectiveBloom);

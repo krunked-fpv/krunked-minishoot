@@ -178,6 +178,21 @@ export function sanitizeGameOptions(raw: unknown): GameOptions {
         keybinds[action] = code;
       }
     }
+    // Migrate legacy conflicting defaults from early Wave 1 builds cleanly
+    if (keybinds.slowMove === 'ShiftLeft' && keybinds.boost === 'ShiftLeft') {
+      keybinds.slowMove = DEFAULT_KEYBINDS.slowMove;
+    }
+    if (
+      keybinds.interact === 'KeyE' &&
+      keybinds.powerBomb === 'Digit1' &&
+      keybinds.powerSlow === 'Digit2' &&
+      keybinds.powerAlly === 'Digit3'
+    ) {
+      keybinds.powerBomb = DEFAULT_KEYBINDS.powerBomb;
+      keybinds.powerSlow = DEFAULT_KEYBINDS.powerSlow;
+      keybinds.powerAlly = DEFAULT_KEYBINDS.powerAlly;
+      keybinds.interact = DEFAULT_KEYBINDS.interact;
+    }
   }
 
   return {

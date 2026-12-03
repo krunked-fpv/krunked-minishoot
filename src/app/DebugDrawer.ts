@@ -212,14 +212,14 @@ export class DebugDrawer {
     const warpGrid = document.createElement('div');
     warpGrid.className = 'km-dbg-grid-3';
     const warps: Array<{ label: string; scene: SceneId; pos?: Vec2; bossId?: string }> = [
-      { label: 'Cave', scene: 'Cave', pos: { x: 0, y: -12 } },
-      { label: 'Overworld', scene: 'Overworld', pos: { x: 0, y: 0 } },
-      { label: 'Dungeon1', scene: 'Dungeon1', pos: { x: 0, y: -12 } },
-      { label: 'Boss1', scene: 'Dungeon1', pos: { x: 0, y: 8 }, bossId: 'Dungeon1_Boss1' },
-      { label: 'Temple1', scene: 'Temple1', pos: { x: 0, y: -10 } },
-      { label: 'ScarabA', scene: 'Temple1', pos: { x: 0, y: 4 }, bossId: 'Temple1_Miniboss_ScarabA' },
-      { label: 'Snaker', scene: 'Overworld', pos: { x: 26, y: -6 }, bossId: 'Overworld_Miniboss_Snaker' },
-      { label: 'Busher', scene: 'Overworld', pos: { x: -24, y: 12 }, bossId: 'Overworld_Miniboss_Busher' },
+      { label: 'Cave', scene: 'Cave', pos: { x: 0, y: -4 } },
+      { label: 'Overworld', scene: 'Overworld', pos: { x: 0, y: -10 } },
+      { label: 'Dungeon1', scene: 'Dungeon1', pos: { x: 0, y: 2 } },
+      { label: 'Boss1', scene: 'Dungeon1', pos: { x: 0, y: 58 }, bossId: 'Dungeon1_Boss1' },
+      { label: 'Temple1', scene: 'Temple1', pos: { x: 0, y: 2 } },
+      { label: 'ScarabA', scene: 'Temple1', pos: { x: 0, y: 32 }, bossId: 'Temple1_Miniboss_ScarabA' },
+      { label: 'Snaker', scene: 'Overworld', pos: { x: 46, y: 18 }, bossId: 'Overworld_Miniboss_Snaker' },
+      { label: 'Busher', scene: 'Overworld', pos: { x: -46, y: 16 }, bossId: 'Overworld_Miniboss_Busher' },
       { label: 'Arena S1', scene: 'CaveArena', pos: { x: 0, y: -8 } },
     ];
     for (const w of warps) {

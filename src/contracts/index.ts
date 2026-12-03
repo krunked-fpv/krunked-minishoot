@@ -1753,6 +1753,7 @@ export interface BossRuntimeState {
   maxHp: number;
   form: 1 | 2;
   phaseIndex: number;
+  totalPhases?: number;
   fakeDeathTriggered: boolean;
   invincibleBetweenPhases: boolean;
   phaseRecoveryTimer: number;
@@ -2175,7 +2176,7 @@ export interface DebugBridge {
   setPlayerHpQuarters(quarters: number): void;
   setRenderSettings(patch: Partial<RenderSettings>): void;
   setArtPackMode(mode: ArtPackMode): void;
-  triggerSyntheticTouch(): void;
+  triggerSyntheticTouch(active?: boolean): void;
   startRace(raceId: string): void;
   startArenaStage(stageIndex: number): void;
   saveNow(): void;
@@ -2254,12 +2255,13 @@ export const DEFAULT_KEYBINDS: Record<string, string> = {
   fire: 'Mouse0',
   supershot: 'Mouse2',
   dashBoost: 'Space',
-  slowMove: 'ShiftLeft',
-  powerBomb: 'Digit1',
-  powerSlow: 'Digit2',
-  powerAlly: 'Digit3',
+  boost: 'ShiftLeft',
+  slowMove: 'ControlLeft',
+  powerBomb: 'KeyQ',
+  powerSlow: 'KeyE',
+  powerAlly: 'KeyR',
+  interact: 'KeyF',
   teleport: 'KeyT',
-  interact: 'KeyE',
   map: 'KeyM',
   upgrades: 'Tab',
   pause: 'Escape',

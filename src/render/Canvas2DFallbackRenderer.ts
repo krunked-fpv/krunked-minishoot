@@ -416,9 +416,20 @@ export class Canvas2DFallbackRenderer {
         drawOps++;
       }
 
+      // Build alive destructible set so destroyed CrystalWalls / destructibles vanish cleanly
+      const aliveDestructibleIds = new Set<string>();
+      for (let i = 0; i < state.destructibles.length; i++) {
+        const d = state.destructibles[i];
+        if (!d.destroyed && d.hp > 0) {
+          aliveDestructibleIds.add(d.id);
+        }
+      }
+
       // Pass 2: Holes, Bridges, Springboards, Soft Angled Tile Shadows & 4-Band Terraced Cliffs
       for (let i = 0; i < scene.obstacles.length; i++) {
         const obs = scene.obstacles[i];
+        if (obs.tileKind === 'BossDoor' && state.openedDoors[obs.id]) continue;
+        if ((obs.destructible || obs.tileKind === 'CrystalWall') && !aliveDestructibleIds.has(obs.id)) continue;
         const b = obs.bounds;
         if (b.x + b.w < camX - halfW - 1.5 || b.x > camX + halfW + 1.5 || b.y + b.h < camY - halfH - 1.5 || b.y > camY + halfH + 1.5) continue;
         const topY = -(b.y + b.h);

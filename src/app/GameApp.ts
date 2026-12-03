@@ -227,6 +227,13 @@ export class GameApp {
         }
         this.warpToScene(sceneId, pos);
         if (bossId) {
+          // Ensure any BossDoor in this scene is open when warping directly into a boss arena
+          const sc = getSceneDef(sceneId);
+          for (const obs of sc.obstacles) {
+            if (obs.tileKind === 'BossDoor') {
+              this.state.openedDoors[obs.id] = true;
+            }
+          }
           const evs: SimEvent[] = [];
           spawnBossIntoState(this.state, bossId, (ev) => evs.push(ev));
           this.dispatchSimEvents(evs);
@@ -690,6 +697,7 @@ export class GameApp {
 
     // 3. Fixed 50 Hz deterministic simulation accumulator when actively Playing
     const isPlaying = this.state.mode === 'Playing' && !this.ui.isOptionsOpen();
+    this.input.setGameplayActive(isPlaying);
     if (isPlaying) {
       this.accumulator += rawDtSec * options.gameSpeed;
       let steps = 0;
@@ -945,6 +953,7 @@ export class GameApp {
   }
 
   private refreshUiNow(): void {
+    this.input.setGameplayActive(this.state.mode === 'Playing' && !this.ui.isOptionsOpen());
     const scene = getSceneDef(this.state.sceneId);
     const metrics = this.renderer.getMetrics();
     const merchantNpc = this.state.activeMerchantNpc;
@@ -1117,8 +1126,8 @@ export class GameApp {
         });
       },
       setArtPackMode: (mode: ArtPackMode) => this.setArtPackMode(mode),
-      triggerSyntheticTouch: () => {
-        this.input.setSyntheticTouch(true);
+      triggerSyntheticTouch: (active = true) => {
+        this.input.setSyntheticTouch(active);
         this.refreshUiNow();
       },
       startRace: (raceId: string) => this.startRaceById(raceId),

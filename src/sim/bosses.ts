@@ -96,6 +96,7 @@ export function spawnBossIntoState(
     maxHp: scaledHp,
     form: 1,
     phaseIndex: 0,
+    totalPhases: Math.max(1, def.phases.length),
     fakeDeathTriggered: false,
     invincibleBetweenPhases: false,
     phaseRecoveryTimer: 0.65, // Short dramatic arrival pause

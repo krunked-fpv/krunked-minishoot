@@ -160,8 +160,9 @@ const TOUCH_OVERLAY_CSS = `
 }
 
 .km-touch-utility-cluster {
-  right: max(14px, env(safe-area-inset-right, 14px));
-  top: max(14px, env(safe-area-inset-top, 14px));
+  left: 50%;
+  top: max(12px, env(safe-area-inset-top, 12px));
+  transform: translateX(-50%);
   gap: 8px;
   align-items: center;
 }
@@ -274,6 +275,7 @@ function createIdleStick(originX: number, originY: number, radius: number): Acti
  */
 export class TouchOverlayController {
   private touchActive = false;
+  private gameplayActive = true;
   private lastActivityMs = 0;
   private hadActivitySincePoll = false;
 
@@ -318,6 +320,19 @@ export class TouchOverlayController {
   /** Strictly false at boot until a real touch event or explicit synthetic touch call occurs. */
   isTouchActive(): boolean {
     return this.touchActive;
+  }
+
+  /** Hide touch controls cleanly whenever non-gameplay modals (Title, Options, Shop, Inventory, Pause) are open. */
+  setGameplayActive(active: boolean): void {
+    const next = Boolean(active);
+    if (this.gameplayActive === next) return;
+    this.gameplayActive = next;
+    if (!next) {
+      this.resetInputState();
+    } else if (this.touchActive) {
+      this.repositionIdleSticks();
+    }
+    this.syncContainerVisibility();
   }
 
   /** Expose root DOM container for diagnostics & QA assertions. */
@@ -832,14 +847,15 @@ export class TouchOverlayController {
     this.aimStick.radius = radius;
 
     if (this.moveStick.pointerId === null) {
-      this.moveStick.originX = Math.max(radius + 28, Math.round(vw * 0.13));
-      this.moveStick.originY = Math.round(vh - radius - 42);
+      // Positioned cleanly above the bottom-left HUD power medallions so zero HUD elements collide
+      this.moveStick.originX = Math.max(radius + 32, Math.round(vw * 0.11));
+      this.moveStick.originY = Math.round(vh - radius - 122);
       this.moveStick.knobX = this.moveStick.originX;
       this.moveStick.knobY = this.moveStick.originY;
     }
     if (this.aimStick.pointerId === null) {
-      this.aimStick.originX = Math.min(vw - radius - 140, Math.round(vw * 0.78));
-      this.aimStick.originY = Math.round(vh - radius - 96);
+      this.aimStick.originX = Math.min(vw - radius - 150, Math.round(vw * 0.78));
+      this.aimStick.originY = Math.round(vh - radius - 116);
       this.aimStick.knobX = this.aimStick.originX;
       this.aimStick.knobY = this.aimStick.originY;
     }
@@ -848,7 +864,8 @@ export class TouchOverlayController {
 
   private syncContainerVisibility(): void {
     if (!this.rootEl) return;
-    if (this.touchActive) {
+    const visible = this.touchActive && this.gameplayActive;
+    if (visible) {
       this.rootEl.setAttribute('data-touch-active', 'true');
       this.rootEl.setAttribute('aria-hidden', 'false');
       this.rootEl.style.display = 'block';

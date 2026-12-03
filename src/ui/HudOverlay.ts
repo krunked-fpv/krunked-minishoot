@@ -13,6 +13,11 @@ import {
   type WorldSceneDef,
 } from '../contracts';
 import {
+  getAchievementDef,
+  getBossDef,
+  NPC_NAMES,
+} from '../data';
+import {
   renderControlGlyphSvg,
   renderCurrencyIconSvg,
   renderPowerIconSvg,
@@ -220,8 +225,8 @@ export class HudOverlay {
     minimapTitle.className = 'km-hud-minimap-title';
     const minimapCanvas = document.createElement('canvas');
     minimapCanvas.className = 'km-hud-minimap-canvas';
-    minimapCanvas.width = 148;
-    minimapCanvas.height = 104;
+    minimapCanvas.width = 196;
+    minimapCanvas.height = 108;
     minimapBox.appendChild(minimapTitle);
     minimapBox.appendChild(minimapCanvas);
     topRight.appendChild(minimapBox);
@@ -313,12 +318,16 @@ export class HudOverlay {
             nowMs,
           );
           break;
-        case 'npc_freed':
-          this.addToast(`Rescued ${ev.npcId}!`, 'reward', nowMs);
+        case 'npc_freed': {
+          const npcName = NPC_NAMES[ev.npcId] ?? ev.npcId;
+          this.addToast(`Rescued ${npcName}!`, 'reward', nowMs);
           break;
-        case 'achievement_unlocked':
-          this.addToast(`Achievement Unlocked: ${ev.achievementId}`, 'reward', nowMs);
+        }
+        case 'achievement_unlocked': {
+          const achTitle = getAchievementDef(ev.achievementId)?.title ?? ev.achievementId;
+          this.addToast(`Achievement Unlocked: ${achTitle}`, 'reward', nowMs);
           break;
+        }
         case 'boss_started':
           this.addToast(`${ev.displayName} approaches!`, 'boss', nowMs);
           break;
@@ -613,13 +622,16 @@ export class HudOverlay {
       boss.invincibleBetweenPhases || boss.phaseRecoveryTimer > 0 ? 'true' : 'false',
     );
 
-    // Phase notches (at least 3 visible phase ticks, adapting if boss has higher phaseIndex)
-    const notchCount = Math.max(3, boss.phaseIndex + 2);
-    if (notchCount !== this.lastBossNotchCount) {
-      this.lastBossNotchCount = notchCount;
+    // Exact Boss phase notches derived from BossRuntimeState.totalPhases or BossDef.phases.length
+    const totalPhases = Math.max(
+      1,
+      boss.totalPhases ?? getBossDef(boss.bossId)?.phases.length ?? boss.phaseIndex + 1,
+    );
+    if (totalPhases !== this.lastBossNotchCount) {
+      this.lastBossNotchCount = totalPhases;
       let nHtml = '';
-      for (let i = 1; i < notchCount; i++) {
-        const pct = (i / notchCount) * 100;
+      for (let i = 1; i < totalPhases; i++) {
+        const pct = (i / totalPhases) * 100;
         nHtml += `<span class="km-hud-boss-notch" style="left:${pct.toFixed(1)}%"></span>`;
       }
       this.bossNotchesEl.innerHTML = nHtml;
@@ -676,9 +688,12 @@ export class HudOverlay {
 
   private drawMinimap(state: SimState, scene: WorldSceneDef | null): void {
     if (this.minimapTitleEl) {
+      const rawName = (scene?.displayName ?? state.sceneId).replace(/\s*\([^)]*\)\s*/g, '').trim();
       const regionLabel =
-        state.regionId !== 'None' ? ` · ${state.regionId}` : '';
-      this.minimapTitleEl.textContent = `${scene?.displayName ?? state.sceneId}${regionLabel}`;
+        state.regionId !== 'None' && !rawName.toLowerCase().includes(state.regionId.toLowerCase())
+          ? ` · ${state.regionId}`
+          : '';
+      this.minimapTitleEl.textContent = `${rawName}${regionLabel}`;
     }
 
     const canvas = this.minimapCanvasEl;

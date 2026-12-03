@@ -68,23 +68,15 @@ function resolveKeyboardGlyphLabel(
     case 'dash':
       return resolve('dashBoost', 'Space');
     case 'boost':
-      return formatKeyCode(kb.boost || 'ShiftLeft');
+      return resolve('boost', 'ShiftLeft');
     case 'power_bomb':
-      return kb.powerBomb && kb.powerBomb !== DEFAULT_KEYBINDS.powerBomb
-        ? formatKeyCode(kb.powerBomb)
-        : 'Q';
+      return resolve('powerBomb', 'KeyQ');
     case 'power_slow':
-      return kb.powerSlow && kb.powerSlow !== DEFAULT_KEYBINDS.powerSlow
-        ? formatKeyCode(kb.powerSlow)
-        : 'E';
+      return resolve('powerSlow', 'KeyE');
     case 'power_ally':
-      return kb.powerAlly && kb.powerAlly !== DEFAULT_KEYBINDS.powerAlly
-        ? formatKeyCode(kb.powerAlly)
-        : 'R';
+      return resolve('powerAlly', 'KeyR');
     case 'interact':
-      return kb.interact && kb.interact !== DEFAULT_KEYBINDS.interact
-        ? formatKeyCode(kb.interact)
-        : 'F';
+      return resolve('interact', 'KeyF');
     case 'map':
       return resolve('map', 'KeyM');
     case 'upgrades':

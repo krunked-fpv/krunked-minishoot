@@ -409,13 +409,13 @@ const STORYBOOK_UI_CSS = `
 }
 
 .km-hud-minimap-title {
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 800;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #f0e0b0;
-  padding: 1px 4px 3px;
-  max-width: 148px;
+  padding: 2px 4px 4px;
+  max-width: 196px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -628,9 +628,27 @@ const STORYBOOK_UI_CSS = `
 
 .km-modal-scroll-body {
   overflow-y: auto;
-  padding-right: 4px;
+  padding-right: 6px;
+  padding-bottom: 10px;
   flex: 1 1 auto;
   min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #b26a3e rgba(39, 8, 4, 0.14);
+}
+
+.km-modal-scroll-body::-webkit-scrollbar {
+  width: 7px;
+}
+
+.km-modal-scroll-body::-webkit-scrollbar-track {
+  background: rgba(39, 8, 4, 0.1);
+  border-radius: 999px;
+}
+
+.km-modal-scroll-body::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #d89448 0%, #9c542b 100%);
+  border-radius: 999px;
+  border: 1px solid #270804;
 }
 
 .km-modal-footer-hints {
@@ -962,7 +980,7 @@ const STORYBOOK_UI_CSS = `
 .km-shop-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .km-stat-row,
@@ -971,8 +989,8 @@ const STORYBOOK_UI_CSS = `
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 9px 13px;
+  gap: 10px;
+  padding: 7px 12px;
   border-radius: 12px;
   background: rgba(255, 250, 238, 0.85);
   border: 2px solid #270804;

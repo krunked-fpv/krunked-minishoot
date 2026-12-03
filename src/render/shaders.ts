@@ -84,12 +84,12 @@ export const DEFAULT_FALLBACK_BIOME_PROFILE: BiomePostFxProfile = {
   tint: '#fff6e8',
   ambientLight: '#fff4df',
   ambientIntensity: 0.95,
-  bloomThreshold: 0.72,
-  bloomIntensity: 0.55,
-  saturation: 1.08,
-  contrast: 1.04,
+  bloomThreshold: 0.78,
+  bloomIntensity: 0.22,
+  saturation: 0,
+  contrast: 0,
   vignette: 0.24,
-  fogDensity: 0.06,
+  fogDensity: 0.04,
   waterType: 'Normal',
   groundPalette: ['#9ac767', '#84b857', '#74a84c', '#a9d072'],
   cliffBands: ['#d6cf8e', '#a8915c', '#745238', INK_OUTLINE_HEX],
@@ -522,22 +522,36 @@ void main() {
     return;
   }
 
-  // Crystal Wall (kind == 5)
+  // Crystal Wall (kind == 5) — smooth angular crystalline facets (zero blocky pixel grid!)
   if (kind == 5) {
     float r = min(0.45, minHalf * 0.45);
-    float d = sdRoundedBox(p, vHalfSize, r) + inkWobble;
+    float d = sdRoundedBox(p, vHalfSize, r) + inkWobble * 0.75;
     float aa = max(fwidth(d), 0.02);
     float mask = 1.0 - smoothstep(-aa, aa, d);
     if (mask <= 0.002) discard;
     float depthIn = max(0.0, -d);
-    float facet = noise2(floor(vWorldPos * 3.0) * 1.7 + vLocal * 2.0);
-    float pulse = 0.88 + 0.12 * sin(uTime * 3.2 + vWorldPos.x * 0.8);
-    vec3 crysBase = vec3(0.22, 0.78, 0.86);
-    vec3 crysHi = vec3(0.78, 0.98, 1.0);
-    vec3 crysDeep = vec3(0.11, 0.36, 0.52);
-    vec3 col = mix(crysDeep, crysBase, smoothstep(0.2, 0.75, facet + vLocal.y * 0.35));
-    col = mix(col, crysHi, smoothstep(0.62, 0.92, facet + vLocal.y * 0.25) * 0.75) * pulse;
-    float outline = smoothstep(0.12, 0.02, depthIn);
+
+    // Smooth angular crystal planes via rotated triangular/diamond folds
+    vec2 cp = p * 0.95;
+    float planeA = abs(sin(cp.x * 1.45 + cp.y * 0.95));
+    float planeB = abs(cos(cp.x * 0.85 - cp.y * 1.55));
+    float ridge = smoothstep(0.18, 0.88, max(planeA * 0.75 + planeB * 0.35, 1.0 - abs(planeA - planeB)));
+    float innerCore = smoothstep(0.08, minHalf * 0.82, depthIn);
+    float bevel = smoothstep(0.12, 0.52, depthIn) * (1.0 - smoothstep(0.55, 1.15, depthIn));
+    float diagSpec = smoothstep(0.68, 0.96, dot(normalize(vLocal + vec2(0.001)), normalize(vec2(-0.55, 0.84))) * 0.5 + 0.5);
+    float pulse = 0.92 + 0.08 * sin(uTime * 3.0 + vWorldPos.x * 0.6 + vWorldPos.y * 0.4);
+
+    vec3 crysDeep = vec3(0.12, 0.40, 0.56);
+    vec3 crysMid = vec3(0.24, 0.78, 0.88);
+    vec3 crysHi = vec3(0.84, 0.99, 1.0);
+    vec3 col = mix(crysDeep, crysMid, clamp(ridge * 0.65 + innerCore * 0.45, 0.0, 1.0));
+    col = mix(col, crysHi, clamp(bevel * 0.45 + diagSpec * ridge * 0.52, 0.0, 0.85)) * pulse;
+    // Crisp crystalline ridge glint + painterly gouache grain
+    float glint = smoothstep(0.86, 0.98, planeA * planeB + diagSpec * 0.35);
+    col += vec3(0.28, 0.36, 0.38) * glint;
+    col += grain * 0.35;
+    // Crisp warm espresso ink outline
+    float outline = smoothstep(0.13, 0.025, depthIn);
     col = mix(col, uOutlineColor, outline);
     fragColor = vec4(col, mask);
     return;
