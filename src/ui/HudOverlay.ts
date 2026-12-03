@@ -1,4 +1,5 @@
 import {
+  ARENA_BOSS_STAGE_INDEXES,
   ARENA_STAGE_COUNT,
   ENERGY_CONSTANTS,
   POWER_IDS,
@@ -14,6 +15,7 @@ import {
 } from '../contracts';
 import {
   getAchievementDef,
+  getArenaStage,
   getBossDef,
   NPC_NAMES,
 } from '../data';
@@ -60,6 +62,33 @@ const POWER_IDOL_MAP: Record<PowerId, 'IdolBomb' | 'IdolSlow' | 'IdolAlly'> = {
 
 const RING_RADIUS = 23;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+const TELEPORT_RING_RADIUS = 31;
+const TELEPORT_RING_CIRCUMFERENCE = 2 * Math.PI * TELEPORT_RING_RADIUS;
+const TELEPORT_HOLD_SECONDS = 3.0;
+const ARENA_BOSS_STAGE_SET = new Set<number>(ARENA_BOSS_STAGE_INDEXES);
+
+function formatRaceTimerMmSsCc(seconds: number): string {
+  const clamped = Math.max(0, seconds);
+  const totalCentis = Math.round(clamped * 100);
+  const mins = Math.floor(totalCentis / 6000);
+  const secs = Math.floor((totalCentis % 6000) / 100);
+  const centis = totalCentis % 100;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(centis).padStart(2, '0')}`;
+}
+
+function computeRaceIntensityTier(nextCp: number, totalCp: number, timeRemaining: number, duration: number): number {
+  let ratio = 0;
+  if (totalCp > 0) {
+    ratio = Math.max(0, Math.min(1, nextCp / totalCp));
+  } else if (duration > 0) {
+    ratio = Math.max(0, Math.min(1, 1 - timeRemaining / duration));
+  }
+  if (ratio >= 0.8) return 5;
+  if (ratio >= 0.6) return 4;
+  if (ratio >= 0.4) return 3;
+  if (ratio >= 0.2) return 2;
+  return 1;
+}
 
 /**
  * Storybook-inked Gameplay HUD Overlay:
@@ -84,7 +113,8 @@ export class HudOverlay {
   private levelTextEl: HTMLSpanElement | null = null;
   private spBadgeEl: HTMLDivElement | null = null;
   private teleportWrapEl: HTMLDivElement | null = null;
-  private teleportFillEl: HTMLDivElement | null = null;
+  private teleportArcEl: SVGCircleElement | null = null;
+  private teleportPctEl: HTMLSpanElement | null = null;
 
   private bossWrapEl: HTMLDivElement | null = null;
   private bossNameEl: HTMLDivElement | null = null;
@@ -94,6 +124,7 @@ export class HudOverlay {
   private raceWrapEl: HTMLDivElement | null = null;
   private raceTimerEl: HTMLSpanElement | null = null;
   private raceCpEl: HTMLSpanElement | null = null;
+  private racePipsEl: HTMLDivElement | null = null;
 
   private arenaWrapEl: HTMLDivElement | null = null;
   private arenaStageEl: HTMLSpanElement | null = null;
@@ -118,6 +149,8 @@ export class HudOverlay {
   private lastInteractSig = '';
   private lastBossNotchCount = -1;
   private lastKeysSig = '';
+  private lastRacePipsTier = -1;
+  private lastArenaSig = '';
   private lastMinimapFrame = 0;
 
   private toasts: ToastEntry[] = [];
@@ -157,14 +190,27 @@ export class HudOverlay {
     `;
     topLeft.appendChild(xpRow);
 
+    // Teleport ("Village Star") 3.0s Hold Golden Circular SVG Progress Ring (centered subtly below ship)
     const teleportWrap = document.createElement('div');
-    teleportWrap.className = 'km-hud-teleport-wrap';
+    teleportWrap.className = 'km-hud-teleport-ring-wrap';
     teleportWrap.style.display = 'none';
     teleportWrap.innerHTML = `
-      <span class="km-hud-teleport-label">TELEPORTING...</span>
-      <div class="km-hud-teleport-track"><div class="km-hud-teleport-fill"></div></div>
+      <div class="km-hud-teleport-ring-box">
+        <svg class="km-hud-teleport-svg" width="78" height="78" viewBox="0 0 78 78" aria-hidden="true">
+          <circle cx="39" cy="39" r="${TELEPORT_RING_RADIUS}" fill="rgba(26, 12, 9, 0.84)" stroke="#270804" stroke-width="6"/>
+          <circle cx="39" cy="39" r="${TELEPORT_RING_RADIUS}" fill="none" stroke="rgba(255, 224, 140, 0.22)" stroke-width="4.5"/>
+          <circle class="km-hud-teleport-arc" cx="39" cy="39" r="${TELEPORT_RING_RADIUS}" fill="none"
+            stroke="#ffd452" stroke-width="5" stroke-linecap="round"
+            stroke-dasharray="${TELEPORT_RING_CIRCUMFERENCE.toFixed(2)}"
+            stroke-dashoffset="${TELEPORT_RING_CIRCUMFERENCE.toFixed(2)}"
+            transform="rotate(-90 39 39)"/>
+          <polygon points="39,21 43.2,32.5 55.5,33.2 45.8,40.8 49,52.5 39,45.8 29,52.5 32.2,40.8 22.5,33.2 34.8,32.5"
+            fill="#ffe580" stroke="#270804" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+        <span class="km-hud-teleport-pct">0%</span>
+      </div>
+      <span class="km-hud-teleport-label">Returning to Town...</span>
     `;
-    topLeft.appendChild(teleportWrap);
 
     // Top-Center: Boss HP Bar, Race Timer, Arena Indicator
     const topCenter = document.createElement('div');
@@ -186,8 +232,9 @@ export class HudOverlay {
     raceWrap.className = 'km-hud-race-pill';
     raceWrap.style.display = 'none';
     raceWrap.innerHTML = `
-      <span class="km-hud-race-time">00.00s</span>
+      <span class="km-hud-race-time">00:00.00</span>
       <span class="km-hud-race-cp">0 / 0</span>
+      <div class="km-hud-race-pips" aria-label="Race Intensity"></div>
     `;
     topCenter.appendChild(raceWrap);
 
@@ -195,7 +242,7 @@ export class HudOverlay {
     arenaWrap.className = 'km-hud-arena-pill';
     arenaWrap.style.display = 'none';
     arenaWrap.innerHTML = `
-      <span class="km-hud-arena-stage">STAGE 1 / 10</span>
+      <span class="km-hud-arena-stage">STAGE 1/10 · WAVE 1/2</span>
       <span class="km-hud-arena-hitless"></span>
     `;
     topCenter.appendChild(arenaWrap);
@@ -258,6 +305,7 @@ export class HudOverlay {
     root.appendChild(topCenter);
     root.appendChild(topRight);
     root.appendChild(powersWrap);
+    root.appendChild(teleportWrap);
     root.appendChild(bottomCenter);
 
     parent.appendChild(root);
@@ -272,7 +320,8 @@ export class HudOverlay {
     this.levelTextEl = xpRow.querySelector('.km-hud-level-pill');
     this.spBadgeEl = xpRow.querySelector('.km-hud-sp-badge');
     this.teleportWrapEl = teleportWrap;
-    this.teleportFillEl = teleportWrap.querySelector('.km-hud-teleport-fill');
+    this.teleportArcEl = teleportWrap.querySelector('.km-hud-teleport-arc');
+    this.teleportPctEl = teleportWrap.querySelector('.km-hud-teleport-pct');
 
     this.bossWrapEl = bossWrap;
     this.bossNameEl = bossWrap.querySelector('.km-hud-boss-name');
@@ -282,6 +331,7 @@ export class HudOverlay {
     this.raceWrapEl = raceWrap;
     this.raceTimerEl = raceWrap.querySelector('.km-hud-race-time');
     this.raceCpEl = raceWrap.querySelector('.km-hud-race-cp');
+    this.racePipsEl = raceWrap.querySelector('.km-hud-race-pips');
 
     this.arenaWrapEl = arenaWrap;
     this.arenaStageEl = arenaWrap.querySelector('.km-hud-arena-stage');
@@ -331,9 +381,15 @@ export class HudOverlay {
         case 'boss_started':
           this.addToast(`${ev.displayName} approaches!`, 'boss', nowMs);
           break;
-        case 'boss_defeated':
-          this.addToast(`Boss Defeated!`, 'reward', nowMs);
+        case 'boss_defeated': {
+          const bossName = getBossDef(ev.bossId)?.displayName;
+          this.addToast(
+            bossName ? `${bossName} Defeated!` : 'Boss Defeated!',
+            'reward',
+            nowMs,
+          );
           break;
+        }
         case 'race_finished':
           this.addToast(
             ev.won
@@ -448,12 +504,19 @@ export class HudOverlay {
       }
     }
 
-    // 4. Teleport Hold Bar
-    if (this.teleportWrapEl && this.teleportFillEl) {
-      if (player.teleportHoldTimer > 0.05) {
+    // 4. Teleport ("Village Star") 3.0s Hold Golden Circular SVG Progress Ring
+    if (this.teleportWrapEl && this.teleportArcEl) {
+      if (player.teleportHoldTimer > 0) {
         this.teleportWrapEl.style.display = 'flex';
-        const pct = Math.min(100, (player.teleportHoldTimer / 3.0) * 100);
-        this.teleportFillEl.style.width = `${pct.toFixed(1)}%`;
+        const instantArena = state.sceneId === 'CaveArena';
+        const ratio = instantArena
+          ? 1
+          : Math.max(0, Math.min(1, player.teleportHoldTimer / TELEPORT_HOLD_SECONDS));
+        const dashOffset = TELEPORT_RING_CIRCUMFERENCE * (1 - ratio);
+        this.teleportArcEl.setAttribute('stroke-dashoffset', dashOffset.toFixed(2));
+        if (this.teleportPctEl) {
+          this.teleportPctEl.textContent = `${Math.round(ratio * 100)}%`;
+        }
       } else {
         this.teleportWrapEl.style.display = 'none';
       }
@@ -643,23 +706,50 @@ export class HudOverlay {
       if (state.race.active) {
         this.raceWrapEl.style.display = 'inline-flex';
         const rem = Math.max(0, state.race.timeRemaining);
-        this.raceTimerEl.textContent = `${rem.toFixed(2)}s`;
+        this.raceTimerEl.textContent = formatRaceTimerMmSsCc(rem);
         this.raceCpEl.textContent = `CP ${state.race.nextCheckpointIndex} / ${state.race.totalCheckpoints}`;
         this.raceWrapEl.setAttribute('data-urgent', rem <= 5.0 ? 'true' : 'false');
+
+        const tier = computeRaceIntensityTier(
+          state.race.nextCheckpointIndex,
+          state.race.totalCheckpoints,
+          rem,
+          state.race.durationSeconds,
+        );
+        this.raceWrapEl.setAttribute('data-intensity', String(tier));
+        if (this.racePipsEl && tier !== this.lastRacePipsTier) {
+          this.lastRacePipsTier = tier;
+          let pipsHtml = '';
+          for (let i = 1; i <= 5; i++) {
+            pipsHtml += `<span class="km-race-pip" data-lit="${i <= tier}" data-step="${i}"></span>`;
+          }
+          this.racePipsEl.innerHTML = pipsHtml;
+        }
       } else {
         this.raceWrapEl.style.display = 'none';
+        this.lastRacePipsTier = -1;
       }
     }
 
     if (this.arenaWrapEl && this.arenaStageEl && this.arenaHitlessEl) {
       if (state.arena.active) {
         this.arenaWrapEl.style.display = 'inline-flex';
-        this.arenaStageEl.textContent = `ARENA ${state.arena.stageIndex + 1}/${ARENA_STAGE_COUNT} · W${state.arena.waveIndex + 1}`;
+        const stageNum = state.arena.stageIndex + 1;
+        const stageDef = getArenaStage(state.arena.stageIndex);
+        const totalWaves = Math.max(1, stageDef?.waves.length ?? 2);
+        const waveNum = Math.min(totalWaves, state.arena.waveIndex + 1);
         const hitless = !state.arena.tookDamageThisStage;
-        this.arenaHitlessEl.innerHTML = `${renderCurrencyIconSvg(hitless ? 'shield' : 'shield_broken', 18)}<span>${hitless ? 'HITLESS' : 'HIT'}</span>`;
-        this.arenaWrapEl.setAttribute('data-hitless', hitless ? 'true' : 'false');
+        const isBoss = ARENA_BOSS_STAGE_SET.has(state.arena.stageIndex);
+        const arenaSig = `${stageNum}:${waveNum}/${totalWaves}:${hitless ? 1 : 0}:${isBoss ? 1 : 0}`;
+        if (arenaSig !== this.lastArenaSig) {
+          this.lastArenaSig = arenaSig;
+          this.arenaStageEl.innerHTML = `STAGE ${stageNum}/${ARENA_STAGE_COUNT} · WAVE ${waveNum}/${totalWaves}${isBoss ? ' <span class="km-hud-arena-boss-pip">BOSS</span>' : ''}`;
+          this.arenaHitlessEl.innerHTML = `${renderCurrencyIconSvg(hitless ? 'shield' : 'shield_broken', 19)}<span>${hitless ? 'HITLESS' : 'CRACKED'}</span>`;
+          this.arenaWrapEl.setAttribute('data-hitless', hitless ? 'true' : 'false');
+        }
       } else {
         this.arenaWrapEl.style.display = 'none';
+        this.lastArenaSig = '';
       }
     }
   }
@@ -782,12 +872,21 @@ export class HudOverlay {
       }
     }
 
-    // NPCs
-    ctx.fillStyle = '#6fe8a6';
+    // NPCs (Compass highlights crystalized allies needing rescue with a golden ring)
     for (const npc of state.npcs) {
+      const nx = toMapX(npc.pos.x);
+      const ny = toMapY(npc.pos.y);
+      ctx.fillStyle = npc.crystalized ? '#ffad51' : '#6fe8a6';
       ctx.beginPath();
-      ctx.arc(toMapX(npc.pos.x), toMapY(npc.pos.y), 2.3, 0, Math.PI * 2);
+      ctx.arc(nx, ny, 2.3, 0, Math.PI * 2);
       ctx.fill();
+      if (npc.crystalized && state.player.modulesEquipped.Compass) {
+        ctx.strokeStyle = '#ffe173';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(nx, ny, 4.6, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
 
     // Enemies

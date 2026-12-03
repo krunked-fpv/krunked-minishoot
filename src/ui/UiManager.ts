@@ -6,15 +6,18 @@ import type {
   MenuNavAction,
   ModuleId,
   SaveRootData,
+  SceneId,
   ShopItemDef,
   SimEvent,
   SimState,
   SpendableStatId,
+  Vec2,
   WorldSceneDef,
 } from '../contracts';
 import { DialogOverlay } from './DialogOverlay';
 import { HudOverlay, type HudRenderMetrics } from './HudOverlay';
 import { InventoryScreen } from './InventoryScreen';
+import { MapOverlay } from './MapOverlay';
 import { OptionsScreen } from './OptionsScreen';
 import { PauseOverlay } from './PauseOverlay';
 import { ShopOverlay } from './ShopOverlay';
@@ -56,7 +59,7 @@ export interface UiCallbacks {
   onRespawn(): void;
   onContinueAfterVictory(): void;
   onOpenCredits(): void;
-  onTeleportToCheckpoint?(checkpointId: string): void;
+  onTeleportToCheckpoint?(checkpointId: string, sceneId?: SceneId, pos?: Vec2): void;
   onStartArenaStage?(stageIndex: number): void;
 }
 
@@ -87,8 +90,143 @@ const STORYBOOK_UI_CSS = `
   -webkit-user-select: none;
 }
 
+/* ==================== COLORBLIND & HIGH-CONTRAST OVERRIDES ==================== */
+.km-ui-root[data-colorblind]:not([data-colorblind="none"]) .km-modal-panel,
+.km-ui-root[data-colorblind]:not([data-colorblind="none"]) .km-btn,
+.km-ui-root[data-colorblind]:not([data-colorblind="none"]) .km-hud-energy-wrap,
+.km-ui-root[data-colorblind]:not([data-colorblind="none"]) .km-hud-boss-track,
+.km-ui-root[data-colorblind]:not([data-colorblind="none"]) .km-hud-currency-pill,
+.km-ui-root[data-colorblind]:not([data-colorblind="none"]) .km-hud-race-pill,
+.km-ui-root[data-colorblind]:not([data-colorblind="none"]) .km-hud-arena-pill {
+  border-color: #0e0302;
+  border-width: 3px;
+}
+
+.km-ui-root[data-colorblind]:not([data-colorblind="none"]) .km-focused {
+  outline: 4px solid #ffea3d !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px #0e0302 !important;
+}
+
+.km-ui-root[data-colorblind]:not([data-colorblind="none"]) .km-hud-boss-notch {
+  width: 3px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px #0e0302;
+}
+
+.km-ui-root[data-colorblind]:not([data-colorblind="none"]) .km-hud-energy-wrap[data-lockout="true"] .km-hud-energy-fill {
+  background: repeating-linear-gradient(
+    -45deg,
+    #ffe652 0px,
+    #ffe652 8px,
+    #451452 8px,
+    #451452 16px
+  );
+}
+
+/* Protanopia & Deuteranopia (Red-Green safe: Amber/Gold + Royal Blue/Cyan + Magenta) */
+.km-ui-root[data-colorblind="protanopia"] .km-heart-svg path[fill="#ef4757"],
+.km-ui-root[data-colorblind="protanopia"] .km-heart-svg g[fill="#ef4757"],
+.km-ui-root[data-colorblind="deuteranopia"] .km-heart-svg path[fill="#ef4757"],
+.km-ui-root[data-colorblind="deuteranopia"] .km-heart-svg g[fill="#ef4757"] {
+  fill: #ff9c1a;
+}
+
+.km-ui-root[data-colorblind="protanopia"] .km-hud-boss-fill,
+.km-ui-root[data-colorblind="deuteranopia"] .km-hud-boss-fill {
+  background: linear-gradient(90deg, #5d1a9c 0%, #c83cb9 55%, #ffc233 100%);
+}
+
+.km-ui-root[data-colorblind="protanopia"] .km-hud-energy-fill,
+.km-ui-root[data-colorblind="deuteranopia"] .km-hud-energy-fill {
+  background: linear-gradient(180deg, #b8f5ff 0%, #00a8e8 55%, #005b99 100%);
+}
+
+.km-ui-root[data-colorblind="protanopia"] .km-btn-teal,
+.km-ui-root[data-colorblind="deuteranopia"] .km-btn-teal,
+.km-ui-root[data-colorblind="protanopia"] .km-stat-pip.km-pip-filled,
+.km-ui-root[data-colorblind="deuteranopia"] .km-stat-pip.km-pip-filled,
+.km-ui-root[data-colorblind="protanopia"] .km-module-card[data-equipped="true"] .km-module-badge,
+.km-ui-root[data-colorblind="deuteranopia"] .km-module-card[data-equipped="true"] .km-module-badge {
+  background: linear-gradient(180deg, #2d9cff 0%, #0c5ec2 100%);
+  color: #ffffff;
+}
+
+.km-ui-root[data-colorblind="protanopia"] .km-module-card[data-equipped="true"],
+.km-ui-root[data-colorblind="deuteranopia"] .km-module-card[data-equipped="true"],
+.km-ui-root[data-colorblind="protanopia"] .km-trophy-card[data-unlocked="true"],
+.km-ui-root[data-colorblind="deuteranopia"] .km-trophy-card[data-unlocked="true"] {
+  background: linear-gradient(180deg, #e2f1ff 0%, #bddcff 100%);
+  border-color: #0c4899;
+}
+
+.km-ui-root[data-colorblind="protanopia"] .km-btn-danger,
+.km-ui-root[data-colorblind="deuteranopia"] .km-btn-danger {
+  background: linear-gradient(180deg, #b53498 0%, #7a1464 100%);
+  color: #ffffff;
+}
+
+/* Tritanopia (Blue-Yellow safe: Vivid Crimson + Aqua-Mint + Warm Cream) */
+.km-ui-root[data-colorblind="tritanopia"] .km-heart-svg path[fill="#ef4757"],
+.km-ui-root[data-colorblind="tritanopia"] .km-heart-svg g[fill="#ef4757"] {
+  fill: #e61e43;
+}
+
+.km-ui-root[data-colorblind="tritanopia"] .km-hud-energy-fill {
+  background: linear-gradient(180deg, #98fff0 0%, #00c4a7 55%, #007060 100%);
+}
+
+.km-ui-root[data-colorblind="tritanopia"] .km-hud-boss-fill {
+  background: linear-gradient(90deg, #9c0f30 0%, #e63956 58%, #ff8fa3 100%);
+}
+
+/* High Contrast Mode */
 .km-ui-root[data-colorblind="high_contrast"] {
-  filter: contrast(1.18) saturate(1.12);
+  filter: contrast(1.14);
+}
+
+.km-ui-root[data-colorblind="high_contrast"] .km-modal-panel {
+  background: #fffdf7;
+  color: #0e0302;
+  border: 3.5px solid #0e0302;
+  box-shadow: 0 8px 0 #0e0302, 0 22px 52px rgba(0, 0, 0, 0.82);
+}
+
+.km-ui-root[data-colorblind="high_contrast"] .km-hud-hearts {
+  filter: drop-shadow(0 0 3px #ffffff) drop-shadow(0 2px 0 #0e0302);
+}
+
+.km-ui-root[data-colorblind="high_contrast"] .km-heart-svg path[fill="#ef4757"],
+.km-ui-root[data-colorblind="high_contrast"] .km-heart-svg g[fill="#ef4757"] {
+  fill: #ff2647;
+}
+
+.km-ui-root[data-colorblind="high_contrast"] .km-hud-energy-fill {
+  background: linear-gradient(180deg, #bfffff 0%, #00e5ff 55%, #008ca8 100%);
+}
+
+.km-ui-root[data-colorblind="high_contrast"] .km-hud-boss-fill {
+  background: linear-gradient(90deg, #d90429 0%, #ff3b30 60%, #ffea00 100%);
+}
+
+.km-ui-root[data-colorblind="high_contrast"] .km-hud-currency-pill,
+.km-ui-root[data-colorblind="high_contrast"] .km-hud-race-pill,
+.km-ui-root[data-colorblind="high_contrast"] .km-hud-arena-pill,
+.km-ui-root[data-colorblind="high_contrast"] .km-hud-minimap,
+.km-ui-root[data-colorblind="high_contrast"] .km-hud-fps-pill {
+  background: rgba(12, 4, 3, 0.96);
+  color: #ffffff;
+}
+
+.km-ui-root[data-colorblind="high_contrast"] .km-pill-tag {
+  background: #ffffff;
+  color: #0e0302;
+  border: 2px solid #0e0302;
+}
+
+.km-ui-root[data-colorblind="high_contrast"] .km-pill-gold {
+  background: #ffea3d;
+  color: #0e0302;
 }
 
 .km-glyph {
@@ -242,32 +380,60 @@ const STORYBOOK_UI_CSS = `
   50% { transform: scale(1.04); }
 }
 
-.km-hud-teleport-wrap {
+/* Golden Circular Teleport ("Village Star") 3.0s Hold Progress Ring */
+.km-hud-teleport-ring-wrap {
+  position: absolute;
+  left: 50%;
+  top: 61%;
+  transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  width: 170px;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+  z-index: 22;
+}
+
+.km-hud-teleport-ring-box {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 0 14px rgba(255, 212, 82, 0.72)) drop-shadow(0 3px 0 #270804);
+}
+
+.km-hud-teleport-svg {
+  display: block;
+}
+
+.km-hud-teleport-pct {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #270804;
+  color: #ffe580;
+  border: 1.5px solid #ffd452;
+  font-size: 10px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
 }
 
 .km-hud-teleport-label {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: #8df5e7;
-  text-shadow: 0 1px 2px #270804;
-}
-
-.km-hud-teleport-track {
-  height: 7px;
+  padding: 3px 12px;
   border-radius: 999px;
-  background: rgba(20, 8, 6, 0.85);
-  border: 1.5px solid #270804;
-  overflow: hidden;
-}
-
-.km-hud-teleport-fill {
-  height: 100%;
-  background: #30c7a3;
+  background: linear-gradient(180deg, #fff4cf 0%, #f0cd7e 100%);
+  color: #270804;
+  border: 2px solid #270804;
+  box-shadow: 0 2px 0 #270804;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
 }
 
 .km-hud-top-center {
@@ -351,6 +517,53 @@ const STORYBOOK_UI_CSS = `
 .km-hud-race-pill[data-urgent="true"] {
   background: rgba(152, 28, 34, 0.92);
   color: #fff3d6;
+  animation: km-rage-pulse 0.6s ease-in-out infinite;
+}
+
+.km-hud-race-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 4px;
+  border-left: 1.5px solid rgba(250, 242, 225, 0.25);
+}
+
+.km-race-pip {
+  width: 8px;
+  height: 11px;
+  border-radius: 3px;
+  background: rgba(250, 242, 225, 0.18);
+  border: 1.5px solid #270804;
+  transition: background 120ms ease, transform 120ms ease;
+}
+
+.km-race-pip[data-lit="true"] {
+  background: linear-gradient(180deg, #ffe885 0%, #f59c2f 100%);
+  box-shadow: 0 0 7px rgba(255, 206, 84, 0.75);
+  animation: km-race-pip-pulse 0.68s ease-in-out infinite;
+}
+
+.km-race-pip[data-lit="true"][data-step="4"],
+.km-race-pip[data-lit="true"][data-step="5"] {
+  background: linear-gradient(180deg, #a8fff4 0%, #27d6c4 100%);
+  box-shadow: 0 0 9px rgba(72, 236, 220, 0.85);
+}
+
+@keyframes km-race-pip-pulse {
+  0%, 100% { transform: scaleY(0.88); }
+  50% { transform: scaleY(1.16); }
+}
+
+.km-hud-arena-boss-pip {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #d13044;
+  color: #fff5df;
+  font-size: 10px;
+  font-weight: 900;
+  vertical-align: middle;
 }
 
 .km-hud-arena-hitless {
@@ -361,7 +574,8 @@ const STORYBOOK_UI_CSS = `
 }
 
 .km-hud-arena-pill[data-hitless="false"] .km-hud-arena-hitless {
-  color: #b59e97;
+  color: #d68d85;
+  text-decoration: line-through;
 }
 
 .km-hud-top-right {
@@ -975,6 +1189,18 @@ const STORYBOOK_UI_CSS = `
   border-color: #270804;
 }
 
+.km-pill-teal {
+  background: linear-gradient(180deg, #43d6bd 0%, #109484 100%);
+  color: #fffef9;
+  border-color: #270804;
+}
+
+.km-btn-sm {
+  padding: 5px 10px;
+  font-size: 12px;
+  border-radius: 9px;
+}
+
 .km-stats-grid,
 .km-opt-list,
 .km-shop-list {
@@ -1475,6 +1701,529 @@ const STORYBOOK_UI_CSS = `
   filter: grayscale(1);
 }
 
+.km-arena-stage-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b3f2e;
+  line-height: 1.25;
+}
+
+/* ==================== INTERACTIVE WORLD MAP OVERLAY ==================== */
+.km-worldmap-panel {
+  width: min(1060px, 100%);
+  max-height: min(94vh, 840px);
+  gap: 11px;
+}
+
+.km-worldmap-header {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.km-worldmap-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.km-worldmap-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.km-worldmap-module-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.km-worldmap-toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.km-worldmap-zoom-val {
+  min-width: 44px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 900;
+  color: #4b2618;
+  font-variant-numeric: tabular-nums;
+}
+
+.km-worldmap-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 268px;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.km-worldmap-canvas-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 0;
+}
+
+.km-worldmap-canvas {
+  width: 100%;
+  height: clamp(270px, 52vh, 520px);
+  display: block;
+  border-radius: 14px;
+  border: 2.5px solid #270804;
+  background: #e5d1a8;
+  cursor: grab;
+  touch-action: none;
+  box-shadow: inset 0 0 18px rgba(39, 8, 4, 0.22), 0 4px 0 rgba(39, 8, 4, 0.65);
+}
+
+.km-worldmap-canvas:active {
+  cursor: grabbing;
+}
+
+.km-worldmap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(39, 8, 4, 0.08);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #4f2a1d;
+}
+
+.km-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.km-legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.6px solid #270804;
+}
+
+.km-ld-player { background: #ffe173; }
+.km-ld-beacon { background: #30c7a3; transform: rotate(45deg); border-radius: 2px; }
+.km-ld-dungeon { background: #6a4ca8; }
+.km-ld-cleared { background: #2ec88b; }
+.km-ld-scan { background: #5cd8f1; }
+
+.km-worldmap-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  max-height: clamp(290px, 57vh, 560px);
+}
+
+.km-worldmap-selected-card {
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: rgba(255, 250, 238, 0.9);
+  border: 2.2px solid #270804;
+  box-shadow: 0 3px 0 rgba(39, 8, 4, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.km-map-selected-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.km-map-selected-kicker {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #108476;
+}
+
+.km-map-selected-sub {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #6b3f2e;
+}
+
+.km-worldmap-beacons-head {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #5a3122;
+}
+
+.km-worldmap-beacon-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.km-map-beacon-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 2px solid #270804;
+  background: rgba(255, 250, 238, 0.85);
+  color: #270804;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.km-map-beacon-item.km-beacon-selected {
+  background: linear-gradient(180deg, #dcfaf4 0%, #b5efe4 100%);
+  border-color: #0e6b60;
+}
+
+.km-beacon-dot {
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  border-radius: 2px;
+  background: #30c7a3;
+  border: 1.6px solid #270804;
+  flex-shrink: 0;
+}
+
+.km-beacon-dot[data-active="true"] {
+  background: #ffad51;
+}
+
+.km-beacon-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.km-beacon-copy strong {
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.km-beacon-copy span {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #6b3f2e;
+}
+
+.km-beacon-here {
+  font-size: 9.5px;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #270804;
+  color: #ffd86f;
+  flex-shrink: 0;
+}
+
+/* ==================== INVENTORY TROPHIES & LORE CODEX ==================== */
+.km-codex-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.km-codex-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.km-codex-section-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #5b3121;
+}
+
+.km-codex-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.km-codex-progress-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.km-codex-progress-track {
+  width: 112px;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(39, 8, 4, 0.16);
+  border: 1.8px solid #270804;
+  overflow: hidden;
+}
+
+.km-codex-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #10a090, #f5b942);
+}
+
+.km-codex-progress-pct {
+  font-size: 12px;
+  font-weight: 900;
+  color: #270804;
+  font-variant-numeric: tabular-nums;
+}
+
+.km-races-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.km-race-badge-card {
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 2px solid #270804;
+  background: rgba(255, 250, 238, 0.85);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.km-race-badge-card[data-completed="true"] {
+  background: linear-gradient(180deg, #dcfaf4 0%, #b5efe4 100%);
+  border-color: #0e6b60;
+}
+
+.km-race-badge-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+}
+
+.km-race-time-pill {
+  font-size: 11px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #270804;
+  color: #ffe588;
+  font-variant-numeric: tabular-nums;
+}
+
+.km-race-badge-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+  color: #5b3121;
+}
+
+.km-race-status {
+  color: #108476;
+}
+
+.km-arena-mini-ribbon {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.km-arena-mini-cell {
+  padding: 6px 4px;
+  border-radius: 9px;
+  border: 1.8px solid #270804;
+  background: rgba(255, 250, 238, 0.86);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.km-arena-mini-cell[data-boss="true"] {
+  border-color: #a82032;
+}
+
+.km-arena-mini-cell[data-hitless="true"] {
+  background: linear-gradient(180deg, #fff4c8 0%, #f5d87e 100%);
+}
+
+.km-arena-mini-num {
+  font-size: 11px;
+  font-weight: 900;
+  color: #270804;
+}
+
+.km-arena-mini-medals {
+  display: flex;
+  gap: 2px;
+}
+
+.km-lore-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 8px;
+}
+
+.km-lore-card {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid #270804;
+  background: linear-gradient(180deg, #fff8e6 0%, #f1dfba 100%);
+}
+
+.km-lore-card[data-discovered="false"] {
+  opacity: 0.64;
+  background: rgba(236, 222, 194, 0.72);
+}
+
+.km-lore-icon {
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+
+.km-lore-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.km-lore-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+.km-lore-state {
+  font-size: 9.5px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #270804;
+  color: #f8ecd9;
+  flex-shrink: 0;
+}
+
+.km-lore-card[data-discovered="true"] .km-lore-state {
+  background: #108476;
+}
+
+.km-lore-body p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #4f2a1d;
+  font-style: italic;
+}
+
+.km-trophies-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+}
+
+.km-trophy-card {
+  display: flex;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 2px solid #270804;
+  background: rgba(255, 250, 238, 0.82);
+}
+
+.km-trophy-card[data-unlocked="false"] {
+  opacity: 0.62;
+}
+
+.km-trophy-card[data-unlocked="true"] {
+  background: linear-gradient(180deg, #fff8dc 0%, #f4df9e 100%);
+  border-color: #b5771b;
+}
+
+.km-trophy-icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  padding-top: 2px;
+}
+
+.km-trophy-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.km-trophy-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  font-size: 12.5px;
+}
+
+.km-trophy-badge {
+  font-size: 9px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(39, 8, 4, 0.78);
+  color: #faf2e1;
+  flex-shrink: 0;
+}
+
+.km-trophy-card[data-unlocked="true"] .km-trophy-badge {
+  background: #108476;
+}
+
+.km-trophy-copy p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.32;
+  color: #542d1f;
+}
+
+/* ==================== RESPONSIVE: MOBILE, 720p, 1080p, TESLA 16:10 ==================== */
+@media (max-width: 860px) {
+  .km-worldmap-layout {
+    grid-template-columns: 1fr;
+  }
+  .km-worldmap-canvas {
+    height: clamp(220px, 40vh, 340px);
+  }
+  .km-worldmap-sidebar {
+    max-height: 220px;
+  }
+  .km-arena-mini-ribbon {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 720px) {
   .km-slot-card,
   .km-stat-row,
@@ -1490,6 +2239,148 @@ const STORYBOOK_UI_CSS = `
     justify-content: center;
   }
 }
+
+/* Narrow Mobile Portrait (<= 640px) */
+@media (max-width: 640px) {
+  .km-screen-backdrop {
+    padding: 8px;
+  }
+  .km-modal-panel {
+    padding: 12px;
+    border-radius: 15px;
+    max-height: 94vh;
+    gap: 10px;
+  }
+  .km-hud-top-left {
+    top: max(10px, env(safe-area-inset-top, 10px));
+    left: max(10px, env(safe-area-inset-left, 10px));
+    max-width: 58vw;
+    gap: 5px;
+  }
+  .km-hud-hearts svg {
+    width: 19px;
+    height: 19px;
+  }
+  .km-hud-energy-wrap {
+    width: 136px;
+    height: 13px;
+  }
+  .km-hud-top-right {
+    top: max(10px, env(safe-area-inset-top, 10px));
+    right: max(10px, env(safe-area-inset-right, 10px));
+  }
+  .km-hud-top-center {
+    top: max(54px, calc(env(safe-area-inset-top, 10px) + 44px));
+    width: min(320px, 88vw);
+  }
+  .km-hud-powers {
+    left: max(10px, env(safe-area-inset-left, 10px));
+    bottom: max(12px, env(safe-area-inset-bottom, 12px));
+    gap: 6px;
+  }
+  .km-power-medallion {
+    width: 46px;
+    height: 46px;
+  }
+  .km-power-ring-svg {
+    width: 46px;
+    height: 46px;
+  }
+  .km-trophies-grid,
+  .km-lore-list,
+  .km-modules-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Landscape Mobile (height <= 500px) */
+@media (max-height: 500px) {
+  .km-screen-backdrop {
+    padding: 6px 12px;
+  }
+  .km-modal-panel {
+    padding: 10px 14px;
+    max-height: 96vh;
+    gap: 7px;
+  }
+  .km-modal-header {
+    padding-bottom: 6px;
+  }
+  .km-hud-top-left {
+    top: 6px;
+    left: 10px;
+    gap: 4px;
+  }
+  .km-hud-hearts svg {
+    width: 18px;
+    height: 18px;
+  }
+  .km-hud-energy-wrap {
+    width: 146px;
+    height: 12px;
+  }
+  .km-hud-top-right {
+    top: 6px;
+    right: 10px;
+  }
+  .km-hud-minimap {
+    display: none;
+  }
+  .km-hud-top-center {
+    top: 6px;
+    width: min(340px, 44vw);
+  }
+  .km-hud-boss-track {
+    height: 12px;
+  }
+  .km-hud-powers {
+    left: 10px;
+    bottom: 8px;
+    gap: 6px;
+  }
+  .km-power-medallion {
+    width: 44px;
+    height: 44px;
+  }
+  .km-power-ring-svg {
+    width: 44px;
+    height: 44px;
+  }
+  .km-hud-bottom-center {
+    bottom: 8px;
+  }
+  .km-worldmap-canvas {
+    height: clamp(180px, 52vh, 260px);
+  }
+}
+
+/* Tesla Widescreen (16:10) & Large Displays (1920x1080+) */
+@media (min-width: 1100px) and (max-aspect-ratio: 17/10) {
+  .km-hud-top-left {
+    top: max(18px, env(safe-area-inset-top, 18px));
+    left: max(22px, env(safe-area-inset-left, 22px));
+  }
+  .km-hud-top-right {
+    top: max(18px, env(safe-area-inset-top, 18px));
+    right: max(22px, env(safe-area-inset-right, 22px));
+  }
+  .km-hud-powers {
+    left: max(22px, env(safe-area-inset-left, 22px));
+    bottom: max(22px, env(safe-area-inset-bottom, 22px));
+  }
+  .km-btn {
+    min-height: 38px;
+  }
+}
+
+@media (min-width: 1600px) {
+  .km-modal-panel {
+    width: min(940px, 92vw);
+  }
+  .km-worldmap-panel {
+    width: min(1160px, 94vw);
+  }
+}
 `;
 
 /**
@@ -1502,6 +2393,7 @@ export class UiManager {
   readonly inventory: InventoryScreen;
   readonly options: OptionsScreen;
   readonly pause: PauseOverlay;
+  readonly map: MapOverlay;
   readonly shop: ShopOverlay;
   readonly dialog: DialogOverlay;
 
@@ -1551,9 +2443,15 @@ export class UiManager {
       onRespawn: () => callbacks.onRespawn(),
       onContinueAfterVictory: () => callbacks.onContinueAfterVictory(),
       onOpenCredits: () => callbacks.onOpenCredits(),
-      onTeleportToCheckpoint: (cpId) =>
-        callbacks.onTeleportToCheckpoint?.(cpId),
+      onTeleportToCheckpoint: (cpId, sceneId, pos) =>
+        callbacks.onTeleportToCheckpoint?.(cpId, sceneId, pos),
       onStartArenaStage: (stageIdx) => callbacks.onStartArenaStage?.(stageIdx),
+    });
+
+    this.map = new MapOverlay({
+      onClose: () => callbacks.onResume(),
+      onTeleportToCheckpoint: (cpId, sceneId, pos) =>
+        callbacks.onTeleportToCheckpoint?.(cpId, sceneId, pos),
     });
 
     this.shop = new ShopOverlay({
@@ -1584,6 +2482,7 @@ export class UiManager {
     this.shop.mount(root);
     this.dialog.mount(root);
     this.pause.mount(root);
+    this.map.mount(root);
     this.options.mount(root);
 
     appContainer.appendChild(root);
@@ -1636,8 +2535,10 @@ export class UiManager {
       case 'Dialog':
         this.dialog.handleMenuNav(action);
         break;
-      case 'Paused':
       case 'Map':
+        this.map.handleMenuNav(action);
+        break;
+      case 'Paused':
       case 'ArenaSelect':
       case 'Victory':
       case 'Credits':
@@ -1672,9 +2573,9 @@ export class UiManager {
     const showInventory = mode === 'Upgrades' && !this.optionsOpen;
     const showShop = mode === 'Shop' && !this.optionsOpen;
     const showDialog = mode === 'Dialog' && !this.optionsOpen;
+    const showMap = mode === 'Map' && !this.optionsOpen;
     const showPauseFamily =
       (mode === 'Paused' ||
-        mode === 'Map' ||
         mode === 'ArenaSelect' ||
         mode === 'Victory' ||
         mode === 'Credits' ||
@@ -1709,6 +2610,7 @@ export class UiManager {
         state: ctx.state,
         options: ctx.options,
         activeDevice: ctx.activeDevice,
+        saveRoot: ctx.saveRoot,
       });
     }
 
@@ -1729,6 +2631,16 @@ export class UiManager {
         state: ctx.state,
         options: ctx.options,
         activeDevice: ctx.activeDevice,
+      });
+    }
+
+    this.map.setVisible(showMap);
+    if (showMap) {
+      this.map.update({
+        state: ctx.state,
+        options: ctx.options,
+        activeDevice: ctx.activeDevice,
+        scene: ctx.scene,
       });
     }
 
@@ -1758,6 +2670,7 @@ export class UiManager {
     this.inventory.dispose();
     this.options.dispose();
     this.pause.dispose();
+    this.map.dispose();
     this.shop.dispose();
     this.dialog.dispose();
     if (this.rootEl && this.rootEl.parentElement) {

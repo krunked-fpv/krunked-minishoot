@@ -1,4 +1,6 @@
 import {
+  ARENA_BOSS_STAGE_INDEXES,
+  ARENA_STAGE_COUNT,
   MODULE_IDS,
   POWER_IDS,
   SKILL_IDS,
@@ -8,15 +10,27 @@ import {
   XP_CONSTANTS,
   getStatUpgradeCost,
   getStatValueAtLevel,
+  type AchievementDef,
+  type AchievementId,
   type GameOptions,
   type InputDeviceKind,
   type MenuNavAction,
   type ModuleId,
   type PowerId,
+  type SaveRootData,
   type SimState,
   type SkillId,
   type SpendableStatId,
 } from '../contracts';
+import {
+  ALL_ACHIEVEMENT_LIST,
+  ALL_WORLD_SCENES,
+  ARENA_STAGES,
+  LORE_TABLET_ENTRIES,
+  RACE_COURSES,
+  REGION_NAMES,
+  SHOP_ITEMS,
+} from '../data';
 import {
   renderControlGlyphSvg,
   renderCurrencyIconSvg,
@@ -36,10 +50,17 @@ export interface InventoryRenderState {
   readonly state: SimState;
   readonly options: GameOptions;
   readonly activeDevice: InputDeviceKind;
+  readonly saveRoot?: SaveRootData;
 }
 
-type InventoryTab = 'stats' | 'modules' | 'gear';
-const TABS: readonly InventoryTab[] = ['stats', 'modules', 'gear'];
+type InventoryTab = 'stats' | 'modules' | 'trophies' | 'gear';
+const TABS: readonly InventoryTab[] = ['stats', 'modules', 'trophies', 'gear'];
+
+const FALLBACK_LORE_TABLET_5 = {
+  id: 'LorePickup5',
+  title: 'Tablet V — The Primordial Dawn',
+  body: 'Beyond the snow-crowned peak sleeps the oldest starlight; reunite the valley’s song to awaken the dawn.',
+} as const;
 
 const MODULE_META: Record<ModuleId, { name: string; desc: string }> = {
   IdolBomb: {
@@ -88,7 +109,7 @@ const MODULE_META: Record<ModuleId, { name: string; desc: string }> = {
   },
   CollectableScan: {
     name: 'Relic Scanner',
-    desc: 'Reveals nearby collectibles & hidden pickups on your corner minimap.',
+    desc: 'Reveals per-region completion % and hidden pickup pins on your map & minimap.',
   },
   Rage: {
     name: 'Fury Resonator',
@@ -104,11 +125,11 @@ const MODULE_META: Record<ModuleId, { name: string; desc: string }> = {
   },
   Compass: {
     name: 'Wayfinder Compass',
-    desc: 'Highlights shrines, checkpoints, and regional landmarks.',
+    desc: 'Marks cleared bosses, dungeons, temples & races and highlights undefeated guardians.',
   },
   Teleport: {
     name: 'Beacon Warp',
-    desc: 'Hold Teleport to fast-travel to discovered Town & Shrine beacons.',
+    desc: 'Hold Teleport (3.0s) or click discovered Map beacons to fast-travel.',
   },
 };
 
@@ -161,8 +182,74 @@ function computeTotalSpentSp(statsLevels: Record<SpendableStatId, number>): numb
   return spent;
 }
 
+function getAllFiveLoreTablets(): readonly {
+  readonly id: string;
+  readonly title: string;
+  readonly body: string;
+}[] {
+  if (LORE_TABLET_ENTRIES.length >= 5) {
+    return LORE_TABLET_ENTRIES;
+  }
+  const hasFifth = LORE_TABLET_ENTRIES.some((t) => t.id === FALLBACK_LORE_TABLET_5.id);
+  return hasFifth
+    ? LORE_TABLET_ENTRIES
+    : [...LORE_TABLET_ENTRIES, FALLBACK_LORE_TABLET_5];
+}
+
+function renderTrophyIconSvg(id: AchievementId, unlocked: boolean, size = 24): string {
+  const stroke = '#270804';
+  const gold = unlocked ? '#ffd25a' : '#b7a48a';
+  const accent = unlocked ? '#30c7a3' : '#96826b';
+  const crimson = unlocked ? '#ef4b5b' : '#9e8974';
+
+  if (id.startsWith('BeatBoss')) {
+    // Boss crown emblem
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 18 L5 8 L9.5 12 L12 5 L14.5 12 L19 8 L21 18 Z" fill="${crimson}" stroke="${stroke}" stroke-width="1.9" stroke-linejoin="round"/>
+      <circle cx="12" cy="14.5" r="2" fill="${gold}" stroke="${stroke}" stroke-width="1.2"/>
+    </svg>`;
+  }
+  if (id.includes('Race')) {
+    // Speed wing / flag emblem
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 18 L9 6 L20 9 L14 13 L18 18 Z" fill="${accent}" stroke="${stroke}" stroke-width="1.9" stroke-linejoin="round"/>
+      <circle cx="10.5" cy="10" r="1.8" fill="${gold}"/>
+    </svg>`;
+  }
+  if (id.includes('Arena')) {
+    return renderCurrencyIconSvg(unlocked ? 'medal_perfect' : 'medal', size);
+  }
+  if (id.includes('Scarab')) {
+    return renderCurrencyIconSvg('scarab', size);
+  }
+  if (id === 'ReadAllLore') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="5" y="3" width="14" height="18" rx="2.5" fill="${gold}" stroke="${stroke}" stroke-width="1.9"/>
+      <path d="M8.5 8 H15.5 M8.5 12 H15.5 M8.5 16 H13" stroke="${stroke}" stroke-width="1.7" stroke-linecap="round"/>
+    </svg>`;
+  }
+  // Classic storybook chalice / star trophy
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7 4 H17 V10 C17 13.5 14.8 15.8 12 16.2 C9.2 15.8 7 13.5 7 10 Z" fill="${gold}" stroke="${stroke}" stroke-width="1.9" stroke-linejoin="round"/>
+    <path d="M7 6 H4 C4 9.5 5.3 11 7 11.2 M17 6 H20 C20 9.5 18.7 11 17 11.2" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M12 16.2 V19.5 M8.5 20 H15.5" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function renderLoreTabletIconSvg(discovered: boolean, size = 24): string {
+  const fill = discovered ? '#f6d887' : '#cbb99d';
+  const rune = discovered ? '#108476' : '#7b634e';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M6 3.5 C6 2.7 6.8 2 12 2 C17.2 2 18 2.7 18 3.5 L19 20.5 C19 21.3 18.3 22 17.5 22 H6.5 C5.7 22 5 21.3 5 20.5 Z" fill="${fill}" stroke="#270804" stroke-width="1.9" stroke-linejoin="round"/>
+    <path d="M9 7.5 H15 M8.5 11.5 H15.5 M9.5 15.5 H14.5" stroke="${rune}" stroke-width="1.9" stroke-linecap="round"/>
+    <circle cx="12" cy="18.6" r="1.2" fill="${rune}"/>
+  </svg>`;
+}
+
 /**
- * Interactive 136-SP Stat Grid, 17-Module Loadout & Skills/Keys Summary Screen.
+ * Interactive 136-SP Stat Grid, 17-Module Loadout, Trophies & Lore Gallery
+ * (34 Achievements, 5 Lore Tablets, 5 Races, 10 Arena Stages / 20 Medals),
+ * and Skills/Keys Summary Screen.
  * Supports Upgrade (+) and 100% SP refund Downgrade (-) respecting floor 0 / floor 1.
  * Fully navigable via Gamepad D-Pad/Left-Stick/Bumpers, Keyboard, Mouse, and Touch.
  */
@@ -260,6 +347,16 @@ export class InventoryScreen {
           this.callbacks.onToggleModule(mod);
         }
       }
+      return;
+    }
+
+    // Smooth keyboard / gamepad scrolling in Trophies & Lore and Skills & Keys tabs
+    if (this.activeTab === 'trophies' || this.activeTab === 'gear') {
+      const scroller = this.rootEl?.querySelector('.km-modal-scroll-body');
+      if (scroller) {
+        if (action === 'down') scroller.scrollTop += 110;
+        else if (action === 'up') scroller.scrollTop = Math.max(0, scroller.scrollTop - 110);
+      }
     }
   }
 
@@ -327,6 +424,32 @@ export class InventoryScreen {
     }
   }
 
+  private isAchievementUnlocked(rs: InventoryRenderState, id: AchievementId): boolean {
+    return Boolean(rs.state.achievements[id] || rs.saveRoot?.achievements[id]);
+  }
+
+  private isLoreTabletDiscovered(state: SimState, tabletId: string, index: number): boolean {
+    if (state.collectedWorldPickups[tabletId] || state.purchasedShopItems[tabletId]) {
+      return true;
+    }
+    // Check world pickups whose itemId matches tabletId
+    for (const sc of ALL_WORLD_SCENES) {
+      for (const pk of sc.pickups) {
+        if (pk.kind === 'LoreTablet' && pk.itemId === tabletId && state.collectedWorldPickups[pk.id]) {
+          return true;
+        }
+      }
+    }
+    // Check shop items whose rewardId matches tabletId
+    for (const item of SHOP_ITEMS) {
+      if (item.rewardKind === 'LoreTablet' && item.rewardId === tabletId && state.purchasedShopItems[item.id]) {
+        return true;
+      }
+    }
+    // Fallback to cumulative tablet count so direct counter grants still reveal tablets sequentially
+    return index < state.player.loreTablets;
+  }
+
   private computeSignature(rs: InventoryRenderState): string {
     const p = rs.state.player;
     const statsSig = SPENDABLE_STAT_IDS.map((id) => p.statsLevels[id]).join(',');
@@ -334,7 +457,12 @@ export class InventoryScreen {
       (id) => `${p.modulesOwned[id] ? 1 : 0}${p.modulesEquipped[id] ? 1 : 0}`,
     ).join('');
     const skillSig = SKILL_IDS.map((id) => (p.skills[id] ? 1 : 0)).join('');
-    return `${this.activeTab}:${this.focusedIndex}|${p.level}:${p.xpTotal}:${p.statsPoints}:${p.bulletNumberLevel}:${p.hpQuarters}/${p.hpMaxQuarters}:${p.energyMax}:${p.superCrystals}:${p.scarabs}|${statsSig}|${modSig}|${skillSig}|${rs.activeDevice}`;
+    const achSig = ALL_ACHIEVEMENT_LIST.map((a) =>
+      this.isAchievementUnlocked(rs, a.id) ? 1 : 0,
+    ).join('');
+    const raceSig = RACE_COURSES.map((r) => (rs.state.race.completedRaces[r.id] ? 1 : 0)).join('');
+    const arenaSig = `${rs.state.arena.stageCleared.map((v) => (v ? 1 : 0)).join('')}:${rs.state.arena.stageHitless.map((v) => (v ? 1 : 0)).join('')}`;
+    return `${this.activeTab}:${this.focusedIndex}|${p.level}:${p.xpTotal}:${p.statsPoints}:${p.bulletNumberLevel}:${p.hpQuarters}/${p.hpMaxQuarters}:${p.energyMax}:${p.superCrystals}:${p.scarabs}:${p.loreTablets}|${statsSig}|${modSig}|${skillSig}|${achSig}|${raceSig}|${arenaSig}|${rs.activeDevice}`;
   }
 
   private render(rs: InventoryRenderState): void {
@@ -346,13 +474,25 @@ export class InventoryScreen {
       ? XP_CONSTANTS.xpGainModulePerLevel
       : XP_CONSTANTS.basePerLevel;
     const xpMod = ((p.xpTotal % xpPerLevel) + xpPerLevel) % xpPerLevel;
+    const unlockedAchCount = ALL_ACHIEVEMENT_LIST.filter((a) =>
+      this.isAchievementUnlocked(rs, a.id),
+    ).length;
 
     const bodyHtml =
       this.activeTab === 'stats'
         ? this.renderStatsTab(state)
         : this.activeTab === 'modules'
           ? this.renderModulesTab(state)
-          : this.renderGearTab(state);
+          : this.activeTab === 'trophies'
+            ? this.renderTrophiesAndLoreTab(rs)
+            : this.renderGearTab(state);
+
+    const footerActionHint =
+      this.activeTab === 'stats'
+        ? `<span class="km-hint-item">${renderControlGlyphSvg('confirm', activeDevice, options.keybinds, 18)} Upgrade (+) · Left: 100% Refund (−)</span>`
+        : this.activeTab === 'modules'
+          ? `<span class="km-hint-item">${renderControlGlyphSvg('confirm', activeDevice, options.keybinds, 18)} Toggle Equip</span>`
+          : `<span class="km-hint-item">${renderControlGlyphSvg('move', activeDevice, options.keybinds, 18)} Scroll Codex</span>`;
 
     this.rootEl.innerHTML = `
       <div class="km-modal-panel km-inventory-panel">
@@ -363,6 +503,7 @@ export class InventoryScreen {
               <span class="km-pill-tag">LV ${p.level} (${xpMod}/${xpPerLevel} XP)</span>
               <span class="km-pill-tag km-pill-gold">${renderCurrencyIconSvg('sp', 15)} ${p.statsPoints} Unspent SP</span>
               <span class="km-pill-tag">Spent ${spentSp} / ${TOTAL_SPENDABLE_SP} SP</span>
+              <span class="km-pill-tag">Trophies ${unlockedAchCount}/${ALL_ACHIEVEMENT_LIST.length}</span>
             </div>
           </div>
           <button type="button" class="km-btn km-btn-secondary" data-inv-action="close" data-ui-interactive="true">
@@ -377,6 +518,9 @@ export class InventoryScreen {
           <button type="button" class="km-tab-btn ${this.activeTab === 'modules' ? 'km-tab-active' : ''}" data-inv-action="tab" data-tab="modules" data-ui-interactive="true">
             Modules (${MODULE_IDS.filter((m) => p.modulesOwned[m]).length}/${MODULE_IDS.length})
           </button>
+          <button type="button" class="km-tab-btn ${this.activeTab === 'trophies' ? 'km-tab-active' : ''}" data-inv-action="tab" data-tab="trophies" data-ui-interactive="true">
+            Trophies &amp; Lore (${unlockedAchCount}/${ALL_ACHIEVEMENT_LIST.length})
+          </button>
           <button type="button" class="km-tab-btn ${this.activeTab === 'gear' ? 'km-tab-active' : ''}" data-inv-action="tab" data-tab="gear" data-ui-interactive="true">
             Skills &amp; Keys
           </button>
@@ -388,11 +532,7 @@ export class InventoryScreen {
 
         <div class="km-modal-footer-hints">
           <span class="km-hint-item">${renderControlGlyphSvg('dash', activeDevice, options.keybinds, 18)}/${renderControlGlyphSvg('supershot', activeDevice, options.keybinds, 18)} Switch Tab</span>
-          ${
-            this.activeTab === 'stats'
-              ? `<span class="km-hint-item">${renderControlGlyphSvg('confirm', activeDevice, options.keybinds, 18)} Upgrade (+) · Left: 100% Refund (-)</span>`
-              : `<span class="km-hint-item">${renderControlGlyphSvg('confirm', activeDevice, options.keybinds, 18)} Toggle Equip</span>`
-          }
+          ${footerActionHint}
           <span class="km-hint-item">${renderControlGlyphSvg('cancel', activeDevice, options.keybinds, 18)} Close</span>
         </div>
       </div>
@@ -489,6 +629,138 @@ export class InventoryScreen {
     return `<div class="km-modules-grid">${cards}</div>`;
   }
 
+  private renderTrophiesAndLoreTab(rs: InventoryRenderState): string {
+    const { state } = rs;
+
+    // 1. 5 Race Courses completion badges
+    const racesWon = RACE_COURSES.filter((r) => Boolean(state.race.completedRaces[r.id])).length;
+    const racesHtml = RACE_COURSES.map((course) => {
+      const won = Boolean(state.race.completedRaces[course.id]);
+      const regionName = REGION_NAMES[course.regionId] ?? course.regionId;
+      return `
+        <div class="km-race-badge-card" data-completed="${won}">
+          <div class="km-race-badge-top">
+            <strong>${this.escapeHtml(course.displayName)}</strong>
+            <span class="km-race-time-pill">${course.durationSeconds.toFixed(2)}s</span>
+          </div>
+          <div class="km-race-badge-meta">
+            <span>${this.escapeHtml(regionName)} · ${course.checkpointCount} CP</span>
+            <span class="km-race-status">${won ? '✓ CLEARED' : 'OPEN'}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // 2. CaveArena 10 stages + 20 Hitless Medals summary
+    const bossStages = new Set<number>(ARENA_BOSS_STAGE_INDEXES);
+    const stagesCleared = state.arena.stageCleared.filter(Boolean).length;
+    const stagesHitless = state.arena.stageHitless.filter(Boolean).length;
+    const totalMedals = stagesCleared + stagesHitless;
+
+    const arenaRibbonHtml = Array.from({ length: ARENA_STAGE_COUNT }, (_, idx) => {
+      const cleared = Boolean(state.arena.stageCleared[idx]);
+      const hitless = Boolean(state.arena.stageHitless[idx]);
+      const isBoss = bossStages.has(idx);
+      const stageDef = ARENA_STAGES[idx];
+      return `
+        <div class="km-arena-mini-cell" data-cleared="${cleared}" data-hitless="${hitless}" data-boss="${isBoss}" title="${this.escapeHtml(stageDef?.displayName ?? `Stage ${idx + 1}`)}">
+          <span class="km-arena-mini-num">${idx + 1}${isBoss ? '★' : ''}</span>
+          <div class="km-arena-mini-medals">
+            <span class="km-medal-slot" data-earned="${cleared}">${renderCurrencyIconSvg('medal', 15)}</span>
+            <span class="km-medal-slot" data-earned="${hitless}">${renderCurrencyIconSvg('medal_perfect', 15)}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // 3. All 5 Lore Tablets reader cards
+    const loreEntries = getAllFiveLoreTablets();
+    let discoveredLoreCount = 0;
+    const loreCardsHtml = loreEntries
+      .map((entry, idx) => {
+        const discovered = this.isLoreTabletDiscovered(state, entry.id, idx);
+        if (discovered) discoveredLoreCount += 1;
+        return `
+          <article class="km-lore-card" data-discovered="${discovered}">
+            <div class="km-lore-icon">${renderLoreTabletIconSvg(discovered, 26)}</div>
+            <div class="km-lore-body">
+              <div class="km-lore-head">
+                <strong>${this.escapeHtml(entry.title)}</strong>
+                <span class="km-lore-state">${discovered ? 'DECIPHERED' : 'SEALED'}</span>
+              </div>
+              <p>${discovered ? this.escapeHtml(entry.body) : 'Undiscovered inscription — seek ancient tablets across the realm and sage merchants.'}</p>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+
+    // 4. All 34 Achievements grid
+    let unlockedAchCount = 0;
+    const achievementCardsHtml = ALL_ACHIEVEMENT_LIST.map((ach: AchievementDef) => {
+      const unlocked = this.isAchievementUnlocked(rs, ach.id);
+      if (unlocked) unlockedAchCount += 1;
+      return `
+        <div class="km-trophy-card" data-unlocked="${unlocked}" data-hidden="${Boolean(ach.hidden)}">
+          <div class="km-trophy-icon">${renderTrophyIconSvg(ach.id, unlocked, 24)}</div>
+          <div class="km-trophy-copy">
+            <div class="km-trophy-head">
+              <strong>${this.escapeHtml(ach.title)}</strong>
+              <span class="km-trophy-badge">${unlocked ? 'UNLOCKED' : ach.hidden ? 'SECRET' : 'LOCKED'}</span>
+            </div>
+            <p>${this.escapeHtml(ach.description)}</p>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const achPct = Math.round((unlockedAchCount / Math.max(1, ALL_ACHIEVEMENT_LIST.length)) * 100);
+
+    return `
+      <div class="km-codex-sections">
+        <section class="km-codex-section">
+          <div class="km-codex-section-head">
+            <h3>Race Courses (${racesWon} / ${RACE_COURSES.length})</h3>
+            <span class="km-pill-tag">Quantized 2.7247s Music Loops</span>
+          </div>
+          <div class="km-races-grid">${racesHtml}</div>
+        </section>
+
+        <section class="km-codex-section">
+          <div class="km-codex-section-head">
+            <h3>Cave Arena Mastery</h3>
+            <div class="km-codex-pills">
+              <span class="km-pill-tag">Stages Cleared: ${stagesCleared} / ${ARENA_STAGE_COUNT}</span>
+              <span class="km-pill-tag km-pill-gold">${renderCurrencyIconSvg('medal_perfect', 14)} Medals: ${totalMedals} / ${ARENA_STAGE_COUNT * 2} (${stagesHitless} Hitless)</span>
+            </div>
+          </div>
+          <div class="km-arena-mini-ribbon">${arenaRibbonHtml}</div>
+        </section>
+
+        <section class="km-codex-section">
+          <div class="km-codex-section-head">
+            <h3>Ancient Lore Tablets (${discoveredLoreCount} / ${loreEntries.length})</h3>
+            <span class="km-pill-tag">Frontier Chronicles</span>
+          </div>
+          <div class="km-lore-list">${loreCardsHtml}</div>
+        </section>
+
+        <section class="km-codex-section">
+          <div class="km-codex-section-head">
+            <h3>Achievements (${unlockedAchCount} / ${ALL_ACHIEVEMENT_LIST.length})</h3>
+            <div class="km-codex-progress-wrap">
+              <div class="km-codex-progress-track">
+                <div class="km-codex-progress-fill" style="width:${achPct}%"></div>
+              </div>
+              <span class="km-codex-progress-pct">${achPct}%</span>
+            </div>
+          </div>
+          <div class="km-trophies-grid">${achievementCardsHtml}</div>
+        </section>
+      </div>
+    `;
+  }
+
   private renderGearTab(state: SimState): string {
     const p = state.player;
 
@@ -541,7 +813,7 @@ export class InventoryScreen {
             <span class="km-pill-tag">${renderCurrencyIconSvg('scarab', 16)} Scarabs: ${p.scarabs}</span>
             <span class="km-pill-tag">${renderCurrencyIconSvg('key', 16)} Dungeon Keys: ${dKeys}</span>
             <span class="km-pill-tag">${renderCurrencyIconSvg('bosskey', 16)} Boss Keys: ${bKeys} · Crystal Keys: ${p.crystalBossKeys}</span>
-            <span class="km-pill-tag">Lore Tablets: ${p.loreTablets}</span>
+            <span class="km-pill-tag">Lore Tablets: ${p.loreTablets} / 5</span>
             <span class="km-pill-tag">Rescued NPCs: ${freedNpcs} · Bosses Defeated: ${defeatedBosses}</span>
           </div>
         </div>
@@ -557,5 +829,13 @@ export class InventoryScreen {
         </div>
       </div>
     `;
+  }
+
+  private escapeHtml(str: string): string {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 }
