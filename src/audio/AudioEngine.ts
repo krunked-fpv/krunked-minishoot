@@ -1,19 +1,27 @@
 import {
   LOCAL_PACK_MOUNT_PREFIX,
   type AssetManifest,
+  type BossRuntimeState,
   type MusicClipId,
+  type RaceRuntimeState,
   type SfxId,
   type SimEvent,
   type SimState,
   type Vec2,
 } from '../contracts';
-import { ProceduralMusic } from './ProceduralMusic';
+import {
+  ProceduralMusic,
+  computeTownStemStates,
+  countActiveTownStems,
+} from './ProceduralMusic';
 import { getSharedNoiseBank, playProceduralSfx } from './ProceduralSfx';
 import {
+  BIOME_MUSIC_CLIP_MAP,
   MUSIC_MANIFEST,
   SFX_MANIFEST,
   createManifestAudioResolver,
   type CustomAudioResolver,
+  type TownStemStates,
 } from './soundManifest';
 
 export interface PlaySfxOptions {
@@ -85,16 +93,98 @@ export function computeStereoPan(posX: number, cameraX: number): number {
 }
 
 /**
- * Maps rescued NPC count (0..20) to Town dynamic layer count (1..6).
+ * Maps rescued NPC count (0..20) and optional Bard rescue state to Town dynamic layer count (1..6).
+ * Thresholds: TownA (always), TownB (>=2), TownC (>=5), TownD (>=9), TownE (>=14), TownSing (Bard).
  */
-export function computeTownLayersFromFreedNpcs(freedNpcCount: number): number {
-  const safe = Math.max(0, Math.floor(freedNpcCount));
-  if (safe <= 0) return 1;
-  if (safe <= 3) return 2;
-  if (safe <= 6) return 3;
-  if (safe <= 10) return 4;
-  if (safe <= 14) return 5;
-  return 6;
+export function computeTownLayersFromFreedNpcs(
+  freedNpcCount: number,
+  bardFreed?: boolean,
+): number {
+  const safe = Number.isFinite(freedNpcCount) ? Math.max(0, Math.floor(freedNpcCount)) : 0;
+  const resolvedBard = bardFreed !== undefined ? Boolean(bardFreed) : safe >= 20;
+  return countActiveTownStems(computeTownStemStates(safe, resolvedBard));
+}
+
+export type MusicSyncState = Pick<
+  SimState,
+  'mode' | 'biome' | 'activeBoss' | 'race' | 'arena' | 'freedNpcs'
+> &
+  Partial<Pick<SimState, 'defeatedBosses' | 'achievements' | 'activeMusicClip'>>;
+
+/**
+ * Computes normalized Race progress ratio in [0, 1] from checkpoint progress and elapsed clock.
+ */
+export function computeRaceProgressRatio(
+  race: Pick<
+    RaceRuntimeState,
+    'active' | 'timeRemaining' | 'durationSeconds' | 'nextCheckpointIndex' | 'totalCheckpoints'
+  >,
+): number {
+  if (!race.active) return 0;
+  const cpRatio =
+    race.totalCheckpoints > 0 ? clamp01(race.nextCheckpointIndex / race.totalCheckpoints) : 0;
+  const timeRatio =
+    race.durationSeconds > 0
+      ? clamp01((race.durationSeconds - Math.max(0, race.timeRemaining)) / race.durationSeconds)
+      : 0;
+  return clamp01(Math.max(cpRatio, timeRatio));
+}
+
+/**
+ * Selects the canonical boss MusicClipId from active boss identity & form:
+ * - Snow Peak True Last Boss -> `BossTrueLast`
+ * - Dungeon 5 Boss4 Form 1 / Form 2 -> `BossFinalA` / `BossFinalB`
+ * - Dungeon 5 Darker sentinels -> `BossDarker`
+ * - Temple Scarab guardians -> `BossTemple`
+ * - Overworld / Cave / Hardcore minibosses -> `BossMini`
+ * - Main Dungeon bosses -> `Boss`
+ */
+export function resolveBossMusicClip(
+  boss: Pick<BossRuntimeState, 'bossId' | 'form' | 'fakeDeathTriggered'>,
+): MusicClipId {
+  const id = boss.bossId ?? '';
+  if (/TrueLast/i.test(id)) return 'BossTrueLast';
+  if (/Boss4|BossFinal|FinalBoss/i.test(id)) {
+    return boss.form === 2 || boss.fakeDeathTriggered ? 'BossFinalB' : 'BossFinalA';
+  }
+  if (boss.form === 2) return 'BossFinalB';
+  if (/Darker/i.test(id)) return 'BossDarker';
+  if (/Temple|Scarab/i.test(id)) return 'BossTemple';
+  if (/Miniboss|MiniBoss|Blober|Busher|Sheller|Snaker/i.test(id)) return 'BossMini';
+  return 'Boss';
+}
+
+/**
+ * Resolves the canonical MusicClipId directly from simulation state:
+ * Title/Credits/Victory -> Active Boss -> Active Race -> Active Arena -> Shop -> Biome.
+ */
+export function resolveMusicClipFromState(state: MusicSyncState): MusicClipId {
+  if (state.mode === 'Title') return 'TitleScreen';
+  if (state.mode === 'Credits') return 'Credits';
+  if (state.mode === 'Victory') {
+    const trueEnding = Boolean(
+      state.defeatedBosses?.Snow_BossTrueLast || state.achievements?.BeatBossTrueLast,
+    );
+    return trueEnding ? 'EndingTrue' : 'Ending';
+  }
+
+  if (state.activeBoss && !state.activeBoss.defeated) {
+    return resolveBossMusicClip(state.activeBoss);
+  }
+
+  if (state.race?.active) {
+    return 'Race';
+  }
+
+  if (state.arena?.active) {
+    return 'Arena';
+  }
+
+  if (state.mode === 'Shop') {
+    return 'Shop';
+  }
+
+  return BIOME_MUSIC_CLIP_MAP[state.biome] ?? state.activeMusicClip ?? 'Overworld';
 }
 
 function getAudioContextCtor(): AudioContextCtor | null {
@@ -399,6 +489,19 @@ export class AudioEngine {
     this.setCustomAudioResolver(createManifestAudioResolver(manifest, mountPrefix));
   }
 
+  /**
+   * Wave 2 6-stem Town progression: smoothly crossfades individual stems (0.6s ramp)
+   * without resetting loop phase (`TownA..TownE` by rescued count + `TownSing` for Bard).
+   */
+  public setTownProgression(freedNpcCount: number, bardFreed: boolean): void {
+    this.proceduralMusic.setTownProgression(freedNpcCount, bardFreed);
+  }
+
+  public getTownStemStates(): TownStemStates {
+    return this.proceduralMusic.getTownStemStates();
+  }
+
+  /** Backward-compatible 1..6 Town layer setter. */
   public setTownLayerCount(count: number): void {
     this.proceduralMusic.setTownLayerCount(count);
   }
@@ -407,12 +510,64 @@ export class AudioEngine {
     return this.proceduralMusic.getTownLayerCount();
   }
 
+  /**
+   * Wave 2 5-tier Race music escalation from progress ratio `0..1`:
+   * `[0..0.2) -> 1`, `[0.2..0.4) -> 2`, `[0.4..0.6) -> 3`, `[0.6..0.8) -> 4`, `>=0.8 -> 5`.
+   */
+  public setRaceProgress(progressRatio: number): void {
+    this.proceduralMusic.setRaceProgress(progressRatio);
+  }
+
+  public getRaceProgress(): number {
+    return this.proceduralMusic.getRaceProgress();
+  }
+
   public setRaceIntensity(intensity: number): void {
     this.proceduralMusic.setRaceIntensity(intensity);
   }
 
   public getRaceIntensity(): number {
     return this.proceduralMusic.getRaceIntensity();
+  }
+
+  /**
+   * Synchronizes adaptive music selection, 6-layer Town progression, and 5-tier Race
+   * intensity directly from the live `SimState`.
+   */
+  public syncMusicFromState(
+    state: MusicSyncState,
+    crossfadeSeconds?: number,
+  ): MusicClipId {
+    if (this.disposed) return this.activeMusicClip ?? 'TitleScreen';
+
+    // 1. Always keep 6-stem Town symphony synced to freed NPCs + Bard
+    let freedNpcCount = 0;
+    if (state.freedNpcs) {
+      for (const freed of Object.values(state.freedNpcs)) {
+        if (freed) freedNpcCount++;
+      }
+    }
+    const bardFreed = Boolean(state.freedNpcs?.Bard);
+    this.setTownProgression(freedNpcCount, bardFreed);
+
+    // 2. Always keep 5-tier Race escalation synced to live race progress
+    if (state.race?.active) {
+      this.setRaceProgress(computeRaceProgressRatio(state.race));
+    }
+
+    // 3. Resolve & play target clip (with punchy fast transition on BossFinalA -> BossFinalB)
+    const targetClip = resolveMusicClipFromState(state);
+    const defaultFade =
+      this.activeMusicClip === 'BossFinalA' && targetClip === 'BossFinalB'
+        ? 0.35
+        : MUSIC_MANIFEST[targetClip].crossfadeSeconds;
+    const fadeSec = crossfadeSeconds ?? defaultFade;
+
+    if (targetClip !== this.activeMusicClip) {
+      this.playMusic(targetClip, fadeSec);
+    }
+
+    return targetClip;
   }
 
   public setSlowMotion(active: boolean, intensity = 1): void {
@@ -980,20 +1135,26 @@ export class AudioEngine {
     events: readonly SimEvent[],
     cameraPos: Vec2,
     freedNpcCount?: number,
+    bardFreed?: boolean,
   ): void {
     if (this.disposed) return;
 
     if (freedNpcCount !== undefined) {
-      this.setTownLayerCount(computeTownLayersFromFreedNpcs(freedNpcCount));
+      const resolvedBard =
+        bardFreed !== undefined ? bardFreed : this.proceduralMusic.getTownStemStates().TownSing;
+      this.setTownProgression(freedNpcCount, resolvedBard);
     }
 
     if (events.length === 0) return;
 
-    // Collect explicit SFX emitted in this tick so semantic events do not double-trigger them
+    // Collect explicit SFX and music changes emitted in this tick so semantic handlers do not double-trigger
     const explicitSfxInBatch = new Set<SfxId>();
+    let hasExplicitMusicChange = false;
     for (const ev of events) {
       if (ev.type === 'sfx') {
         explicitSfxInBatch.add(ev.sfx);
+      } else if (ev.type === 'music_change') {
+        hasExplicitMusicChange = true;
       }
     }
 
@@ -1104,6 +1265,9 @@ export class AudioEngine {
 
         case 'boss_phase_changed': {
           playSemantic(ev.fakeDeath ? 'BossTransformB' : 'ExplosionCrystal');
+          if (ev.fakeDeath && !hasExplicitMusicChange && this.activeMusicClip === 'BossFinalA') {
+            this.playMusic('BossFinalB', 0.35);
+          }
           break;
         }
 
@@ -1162,21 +1326,20 @@ export class AudioEngine {
         }
 
         case 'race_started': {
-          this.setRaceIntensity(1);
+          this.setRaceProgress(0);
           playSemantic('RaceTimerStart');
           break;
         }
 
         case 'race_checkpoint': {
-          const ratio = ev.total > 0 ? Math.min(1, ev.index / ev.total) : 0;
-          const intensity = 1 + Math.min(4, Math.floor(ratio * 5));
-          this.setRaceIntensity(intensity);
+          const ratio = ev.total > 0 ? clamp01(ev.index / ev.total) : 0;
+          this.setRaceProgress(ratio);
           playSemantic('RaceTime', { pitch: 0.96 + ratio * 0.34 });
           break;
         }
 
         case 'race_finished': {
-          this.setRaceIntensity(1);
+          this.setRaceProgress(0);
           playSemantic(ev.won ? 'RaceTimeVictory' : 'RaceTimeDefeat');
           break;
         }
@@ -1213,14 +1376,21 @@ export class AudioEngine {
 
   /**
    * Full-state convenience wrapper (mirrors ARCHITECTURE.md loop callsite):
-   * syncs active music, engine loops, slow-mo state, Town NPC layer count, and events.
+   * syncs active music, engine loops, slow-mo state, 6-layer Town progression,
+   * 5-tier Race escalation, and events.
    */
   public consumeEvents(
     events: readonly SimEvent[],
     state: Pick<
       SimState,
       'camera' | 'freedNpcs' | 'player' | 'activeMusicClip' | 'slowMoTimeScale'
-    >,
+    > &
+      Partial<
+        Pick<
+          SimState,
+          'mode' | 'biome' | 'activeBoss' | 'race' | 'arena' | 'defeatedBosses' | 'achievements'
+        >
+      >,
   ): void {
     if (this.disposed) return;
 
@@ -1228,9 +1398,37 @@ export class AudioEngine {
     for (const freed of Object.values(state.freedNpcs)) {
       if (freed) freedCount++;
     }
+    const bardFreed = Boolean(state.freedNpcs.Bard);
 
-    if (state.activeMusicClip && state.activeMusicClip !== this.activeMusicClip) {
-      this.playMusic(state.activeMusicClip);
+    const hasExplicitMusicChange = events.some((ev) => ev.type === 'music_change');
+    const hasFullSyncFields =
+      state.mode !== undefined &&
+      state.biome !== undefined &&
+      state.race !== undefined &&
+      state.arena !== undefined &&
+      state.activeBoss !== undefined;
+
+    if (hasFullSyncFields) {
+      if (hasExplicitMusicChange) {
+        this.setTownProgression(freedCount, bardFreed);
+        if (state.race?.active) {
+          this.setRaceProgress(computeRaceProgressRatio(state.race));
+        }
+      } else {
+        this.syncMusicFromState(state as MusicSyncState);
+      }
+    } else {
+      this.setTownProgression(freedCount, bardFreed);
+      if (state.race?.active) {
+        this.setRaceProgress(computeRaceProgressRatio(state.race));
+      }
+      if (
+        !hasExplicitMusicChange &&
+        state.activeMusicClip &&
+        state.activeMusicClip !== this.activeMusicClip
+      ) {
+        this.playMusic(state.activeMusicClip);
+      }
     }
 
     const slowActive = state.player.slowMoTimer > 0 || state.slowMoTimeScale < 0.92;
@@ -1243,7 +1441,7 @@ export class AudioEngine {
     const speedRatio = Math.min(1.5, speed / 18);
     this.updateEngineLoops(state.player.isBoosting, state.player.isHoveringWater, speedRatio);
 
-    this.handleSimEvents(events, state.camera.pos, freedCount);
+    this.handleSimEvents(events, state.camera.pos, freedCount, bardFreed);
   }
 
   // =========================================================================

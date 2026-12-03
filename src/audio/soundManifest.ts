@@ -4,6 +4,7 @@ import {
   type AssetAudioEntry,
   type AssetManifest,
   type MusicClipId,
+  type PostFxBiomeId,
   type SfxId,
 } from '../contracts';
 
@@ -61,7 +62,52 @@ export type CustomAudioResolver = (
   retailAliases: readonly string[],
 ) => string | null | undefined;
 
-export const TOWN_MUSIC_LOOP_SECONDS = 36.09 as const;
+export const TOWN_LOOP_SECONDS = 36.09 as const;
+/** Backward-compatible alias for `TOWN_LOOP_SECONDS` (36.09s exact cycle). */
+export const TOWN_MUSIC_LOOP_SECONDS = TOWN_LOOP_SECONDS;
+export const TOWN_LAYER_CROSSFADE_SECONDS = 0.6 as const;
+export const RACE_TIER_CROSSFADE_SECONDS = 0.25 as const;
+
+export const TOWN_STEM_IDS = [
+  'TownA',
+  'TownB',
+  'TownC',
+  'TownD',
+  'TownE',
+  'TownSing',
+] as const;
+
+export type TownStemId = (typeof TOWN_STEM_IDS)[number];
+export type TownStemStates = Record<TownStemId, boolean>;
+
+export const BIOME_MUSIC_CLIP_MAP: Record<PostFxBiomeId, MusicClipId> = {
+  Overworld: 'Overworld',
+  Cave: 'Cave',
+  Dungeon: 'Dungeon',
+  Desert: 'Desert',
+  Tower: 'Tower',
+  Temple: 'Temple',
+  Forest: 'Forest',
+  Town: 'Town',
+  SunkenCity: 'SunkenCity',
+  Junkyard: 'Junkyard',
+  Void: 'Void',
+  Sewer: 'Sewer',
+  Abyss: 'Abyss',
+  Sanctuary: 'Sanctuary',
+  Swamp: 'Swamp',
+  Snow: 'Snow',
+  DeadVillage: 'DeadVillage',
+  Primordial: 'Primordial',
+  Shop: 'Shop',
+  JunkyardCave: 'Cave',
+  BeachCave: 'Cave',
+  TowerSpirit: 'TowerSpirit',
+  CaveRace: 'Race',
+  Cemetery: 'Cemetery',
+  SwampCave: 'Cave',
+  Arena: 'Arena',
+} as const;
 
 export const SFX_MANIFEST = {
   // --- Weapons ---
@@ -809,9 +855,9 @@ export const MUSIC_MANIFEST = {
   Town: {
     id: 'Town',
     mood: 'town',
-    volume: 0.52,
+    volume: 0.54,
     bpm: 106.4,
-    loopDurationSeconds: TOWN_MUSIC_LOOP_SECONDS,
+    loopDurationSeconds: TOWN_LOOP_SECONDS,
     crossfadeSeconds: 1.4,
     maxLayers: 6,
     retailAliases: [
@@ -819,6 +865,7 @@ export const MUSIC_MANIFEST = {
       "Minishoot' - Town B",
       "Minishoot' - Town C",
       "Minishoot' - Town D",
+      "Minishoot' - Town E",
       "Minishoot' - Town Sing",
       "Minishoot' - Town Sing Echoes",
     ],
@@ -827,7 +874,7 @@ export const MUSIC_MANIFEST = {
     id: 'Shop',
     mood: 'town',
     volume: 0.48,
-    bpm: 110,
+    bpm: 112,
     crossfadeSeconds: 0.9,
     retailAliases: ['Shop'],
   },
@@ -850,8 +897,8 @@ export const MUSIC_MANIFEST = {
   Desert: {
     id: 'Desert',
     mood: 'exploration',
-    volume: 0.48,
-    bpm: 104,
+    volume: 0.5,
+    bpm: 106,
     crossfadeSeconds: 1.4,
     retailAliases: ['Desert'],
   },
@@ -890,23 +937,23 @@ export const MUSIC_MANIFEST = {
   Sewer: {
     id: 'Sewer',
     mood: 'underground',
-    volume: 0.46,
-    bpm: 96,
+    volume: 0.48,
+    bpm: 98,
     crossfadeSeconds: 1.4,
     retailAliases: ['AmbientSewer', 'Sewer'],
   },
   Abyss: {
     id: 'Abyss',
     mood: 'underground',
-    volume: 0.48,
-    bpm: 72,
+    volume: 0.5,
+    bpm: 70,
     crossfadeSeconds: 1.8,
     retailAliases: ['Abyss', 'HeavyAmbient'],
   },
   Sanctuary: {
     id: 'Sanctuary',
     mood: 'sacred',
-    volume: 0.5,
+    volume: 0.52,
     bpm: 80,
     crossfadeSeconds: 1.6,
     retailAliases: ['Sanctuary'],
@@ -914,16 +961,16 @@ export const MUSIC_MANIFEST = {
   Tower: {
     id: 'Tower',
     mood: 'dungeon',
-    volume: 0.52,
-    bpm: 116,
+    volume: 0.54,
+    bpm: 118,
     crossfadeSeconds: 1.2,
     retailAliases: ['Tower'],
   },
   TowerSpirit: {
     id: 'TowerSpirit',
     mood: 'sacred',
-    volume: 0.5,
-    bpm: 98,
+    volume: 0.52,
+    bpm: 96,
     crossfadeSeconds: 1.4,
     retailAliases: ['TowerSpirit'],
   },
@@ -946,15 +993,15 @@ export const MUSIC_MANIFEST = {
   Void: {
     id: 'Void',
     mood: 'underground',
-    volume: 0.48,
-    bpm: 68,
+    volume: 0.5,
+    bpm: 66,
     crossfadeSeconds: 1.8,
     retailAliases: ['Void', 'Void Battle'],
   },
   Cemetery: {
     id: 'Cemetery',
     mood: 'underground',
-    volume: 0.46,
+    volume: 0.48,
     bpm: 76,
     crossfadeSeconds: 1.6,
     retailAliases: ['Cemetery', 'AmbientCemetery'],
@@ -962,7 +1009,7 @@ export const MUSIC_MANIFEST = {
   DeadVillage: {
     id: 'DeadVillage',
     mood: 'underground',
-    volume: 0.46,
+    volume: 0.48,
     bpm: 74,
     crossfadeSeconds: 1.6,
     retailAliases: ['DeadVillage'],
@@ -970,8 +1017,8 @@ export const MUSIC_MANIFEST = {
   Primordial: {
     id: 'Primordial',
     mood: 'sacred',
-    volume: 0.52,
-    bpm: 90,
+    volume: 0.54,
+    bpm: 88,
     crossfadeSeconds: 1.6,
     retailAliases: ['PrimordialBell', 'Mysterious'],
   },
@@ -1020,47 +1067,47 @@ export const MUSIC_MANIFEST = {
   BossDarker: {
     id: 'BossDarker',
     mood: 'boss',
-    volume: 0.6,
-    bpm: 146,
-    crossfadeSeconds: 0.65,
+    volume: 0.62,
+    bpm: 148,
+    crossfadeSeconds: 0.6,
     retailAliases: ['BossDarker'],
   },
   BossTemple: {
     id: 'BossTemple',
     mood: 'boss',
-    volume: 0.58,
+    volume: 0.6,
     bpm: 136,
-    crossfadeSeconds: 0.7,
+    crossfadeSeconds: 0.65,
     retailAliases: ['BossTemple'],
   },
   BossFinalA: {
     id: 'BossFinalA',
     mood: 'boss',
-    volume: 0.62,
-    bpm: 154,
-    crossfadeSeconds: 0.6,
+    volume: 0.64,
+    bpm: 138,
+    crossfadeSeconds: 0.55,
     retailAliases: ['BossFinalA'],
   },
   BossFinalB: {
     id: 'BossFinalB',
     mood: 'boss',
-    volume: 0.64,
-    bpm: 162,
-    crossfadeSeconds: 0.5,
+    volume: 0.66,
+    bpm: 168,
+    crossfadeSeconds: 0.35,
     retailAliases: ['BossFinalB'],
   },
   BossTrueLast: {
     id: 'BossTrueLast',
     mood: 'boss',
-    volume: 0.64,
-    bpm: 158,
-    crossfadeSeconds: 0.75,
+    volume: 0.66,
+    bpm: 160,
+    crossfadeSeconds: 0.7,
     retailAliases: ['BossTrueLastUpper'],
   },
   Ending: {
     id: 'Ending',
     mood: 'ending',
-    volume: 0.52,
+    volume: 0.54,
     bpm: 84,
     crossfadeSeconds: 1.8,
     retailAliases: ['Ending', 'BossFinalEnding'],
@@ -1068,7 +1115,7 @@ export const MUSIC_MANIFEST = {
   EndingTrue: {
     id: 'EndingTrue',
     mood: 'ending',
-    volume: 0.54,
+    volume: 0.56,
     bpm: 92,
     crossfadeSeconds: 1.8,
     retailAliases: ['EndingTrue'],
@@ -1076,8 +1123,8 @@ export const MUSIC_MANIFEST = {
   Credits: {
     id: 'Credits',
     mood: 'ending',
-    volume: 0.54,
-    bpm: 114,
+    volume: 0.56,
+    bpm: 116,
     crossfadeSeconds: 1.5,
     retailAliases: ['Credits'],
   },
