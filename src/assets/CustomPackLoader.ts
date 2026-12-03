@@ -322,57 +322,83 @@ function compactToken(raw: string): string {
 
 interface AliasRule {
   readonly logicalKey: string;
+  /** Ordered list of preferred exact/normalized/compact tokens (index 0 = highest preference) */
   readonly exactTokens: readonly string[];
   readonly containsPatterns?: readonly RegExp[];
 }
 
+/**
+ * Excludes UI widgets, minimap icons, outlines, cast shadows, broken debris,
+ * detached limbs/cannons, and tilemap sheets from accidentally binding to
+ * live world sprite keys unless the asset is explicitly named after a logical key.
+ */
+const EXCLUDED_NON_WORLD_PATTERNS: readonly RegExp[] = [
+  /^(icon|btn|button|txt|checkbox|slider|mapmarker|minimap|frame|dialog|hud|cursor|dpad|mouse|shoulder|stick|guide|ui|uicheck)/i,
+  /checkpointicon/i,
+  /(outline|shadow|keyhole|debris|broken|wreck)\d*$/i,
+  /cut\d*$/i,
+  /^tiles/i,
+  /^bouncercannon/i,
+  /^frog(feet|leg)/i,
+];
+
+function isExcludedNonWorldSpriteName(rawName: string): boolean {
+  const trimmed = rawName.replace(/\.[a-z0-9]+$/i, '').trim();
+  if (!trimmed) return true;
+  if (BUILTIN_KEY_SET.has(trimmed)) return false;
+  for (const re of EXCLUDED_NON_WORLD_PATTERNS) {
+    if (re.test(trimmed)) return true;
+  }
+  return false;
+}
+
 function buildSpriteAliasRules(): readonly AliasRule[] {
   const rules: AliasRule[] = [
-    // Hero ship 7-frame banking
-    { logicalKey: 'ship_lean_-3', exactTokens: ['ship_lean_-3', 'playership_lean_-3', 'ship_left_3', 'hero_lean_l3'], containsPatterns: [/(player|hero|ship).*(lean|bank).*(-3|l3|left3)/] },
-    { logicalKey: 'ship_lean_-2', exactTokens: ['ship_lean_-2', 'playership_lean_-2', 'ship_left_2', 'hero_lean_l2'], containsPatterns: [/(player|hero|ship).*(lean|bank).*(-2|l2|left2)/] },
-    { logicalKey: 'ship_lean_-1', exactTokens: ['ship_lean_-1', 'playership_lean_-1', 'ship_left_1', 'hero_lean_l1'], containsPatterns: [/(player|hero|ship).*(lean|bank).*(-1|l1|left1)/] },
-    { logicalKey: 'ship_lean_0', exactTokens: ['ship_lean_0', 'player', 'playership', 'playership_0', 'hero_ship', 'ship_idle', 'ship_center', 'ship'], containsPatterns: [/^(player|player_?ship|hero_?ship|ship_?idle|ship_?lean_?0)$/] },
-    { logicalKey: 'ship_lean_+1', exactTokens: ['ship_lean_+1', 'ship_lean_1', 'playership_lean_1', 'ship_right_1', 'hero_lean_r1'], containsPatterns: [/(player|hero|ship).*(lean|bank).*(\+1|r1|right1)/] },
-    { logicalKey: 'ship_lean_+2', exactTokens: ['ship_lean_+2', 'ship_lean_2', 'playership_lean_2', 'ship_right_2', 'hero_lean_r2'], containsPatterns: [/(player|hero|ship).*(lean|bank).*(\+2|r2|right2)/] },
-    { logicalKey: 'ship_lean_+3', exactTokens: ['ship_lean_+3', 'ship_lean_3', 'playership_lean_3', 'ship_right_3', 'hero_lean_r3'], containsPatterns: [/(player|hero|ship).*(lean|bank).*(\+3|r3|right3)/] },
+    // Hero ship 7-frame banking (supports retail Player + PlayerLeanLeft/Right1..3)
+    { logicalKey: 'ship_lean_-3', exactTokens: ['ship_lean_-3', 'playerleanleft3', 'player_lean_left_3', 'playership_lean_-3', 'ship_left_3', 'hero_lean_l3'], containsPatterns: [/(player|hero|ship).*(lean|bank).*(-3|l3|left_?3)$/] },
+    { logicalKey: 'ship_lean_-2', exactTokens: ['ship_lean_-2', 'playerleanleft2', 'player_lean_left_2', 'playership_lean_-2', 'ship_left_2', 'hero_lean_l2'], containsPatterns: [/(player|hero|ship).*(lean|bank).*(-2|l2|left_?2)$/] },
+    { logicalKey: 'ship_lean_-1', exactTokens: ['ship_lean_-1', 'playerleanleft1', 'player_lean_left_1', 'playership_lean_-1', 'ship_left_1', 'hero_lean_l1'], containsPatterns: [/(player|hero|ship).*(lean|bank).*(-1|l1|left_?1)$/] },
+    { logicalKey: 'ship_lean_0', exactTokens: ['ship_lean_0', 'player', 'playership', 'playership_0', 'hero_ship', 'ship_idle', 'ship_center', 'ship', '__playerfull', '_player'], containsPatterns: [/^(player|player_?ship|hero_?ship|ship_?idle|ship_?lean_?0)$/] },
+    { logicalKey: 'ship_lean_+1', exactTokens: ['ship_lean_+1', 'playerleanright1', 'player_lean_right_1', 'ship_lean_1', 'playership_lean_1', 'ship_right_1', 'hero_lean_r1'], containsPatterns: [/(player|hero|ship).*(lean|bank).*(\+1|r1|right_?1)$/] },
+    { logicalKey: 'ship_lean_+2', exactTokens: ['ship_lean_+2', 'playerleanright2', 'player_lean_right_2', 'ship_lean_2', 'playership_lean_2', 'ship_right_2', 'hero_lean_r2'], containsPatterns: [/(player|hero|ship).*(lean|bank).*(\+2|r2|right_?2)$/] },
+    { logicalKey: 'ship_lean_+3', exactTokens: ['ship_lean_+3', 'playerleanright3', 'player_lean_right_3', 'ship_lean_3', 'playership_lean_3', 'ship_right_3', 'hero_lean_r3'], containsPatterns: [/(player|hero|ship).*(lean|bank).*(\+3|r3|right_?3)$/] },
 
     // Hero 5-frame dash barrel-roll squash (supports both 0-indexed and 1-indexed retail PlayerDash1..5)
-    { logicalKey: 'ship_dash_0', exactTokens: ['ship_dash_0', 'player_dash_0', 'playerdash1', 'dash_roll_0', 'dash_0'], containsPatterns: [/(ship|player).*dash.*0$/] },
-    { logicalKey: 'ship_dash_1', exactTokens: ['ship_dash_1', 'player_dash_1', 'playerdash2', 'dash_roll_1', 'dash_1'], containsPatterns: [/(ship|player).*dash.*1$/] },
-    { logicalKey: 'ship_dash_2', exactTokens: ['ship_dash_2', 'player_dash_2', 'playerdash3', 'dash_roll_2', 'dash_2'], containsPatterns: [/(ship|player).*dash.*2$/] },
-    { logicalKey: 'ship_dash_3', exactTokens: ['ship_dash_3', 'player_dash_3', 'playerdash4', 'dash_roll_3', 'dash_3'], containsPatterns: [/(ship|player).*dash.*3$/] },
-    { logicalKey: 'ship_dash_4', exactTokens: ['ship_dash_4', 'player_dash_4', 'playerdash5', 'dash_roll_4', 'dash_4'], containsPatterns: [/(ship|player).*dash.*4$/] },
+    { logicalKey: 'ship_dash_0', exactTokens: ['ship_dash_0', 'playerdash1', 'player_dash_0', 'dash_roll_0', 'dash_0'], containsPatterns: [/(ship|player).*dash.*0$/] },
+    { logicalKey: 'ship_dash_1', exactTokens: ['ship_dash_1', 'playerdash2', 'player_dash_1', 'dash_roll_1', 'dash_1'], containsPatterns: [/(ship|player).*dash.*1$/] },
+    { logicalKey: 'ship_dash_2', exactTokens: ['ship_dash_2', 'playerdash3', 'player_dash_2', 'dash_roll_2', 'dash_2'], containsPatterns: [/(ship|player).*dash.*2$/] },
+    { logicalKey: 'ship_dash_3', exactTokens: ['ship_dash_3', 'playerdash4', 'player_dash_3', 'dash_roll_3', 'dash_3'], containsPatterns: [/(ship|player).*dash.*3$/] },
+    { logicalKey: 'ship_dash_4', exactTokens: ['ship_dash_4', 'playerdash5', 'player_dash_4', 'dash_roll_4', 'dash_4'], containsPatterns: [/(ship|player).*dash.*4$/] },
 
-    { logicalKey: 'ship_spirit_aura', exactTokens: ['ship_spirit_aura', 'spirit_dash', 'spirit_aura'], containsPatterns: [/spirit.*(dash|aura)/] },
-    { logicalKey: 'thruster_base', exactTokens: ['thruster_base', 'thruster', 'reactor_base', 'flame_base'], containsPatterns: [/(thruster|reactor|flame).*(base|normal|idle)/] },
-    { logicalKey: 'thruster_boost', exactTokens: ['thruster_boost', 'boost_flame', 'reactor_boost'], containsPatterns: [/(thruster|reactor|flame).*boost/] },
+    { logicalKey: 'ship_spirit_aura', exactTokens: ['ship_spirit_aura', 'spiritdash', 'spirit_dash', 'spirit_aura'], containsPatterns: [/spirit.*(dash|aura)/] },
+    { logicalKey: 'thruster_base', exactTokens: ['thruster_base', 'boost1', 'thruster', 'reactor_base', 'flame_base'], containsPatterns: [/(thruster|reactor|flame).*(base|normal|idle)/] },
+    { logicalKey: 'thruster_boost', exactTokens: ['thruster_boost', 'boost2', 'boost_flame', 'reactor_boost'], containsPatterns: [/(thruster|reactor|flame).*boost/] },
     { logicalKey: 'ally_drone', exactTokens: ['ally_drone', 'ally', 'power_ally_ship'], containsPatterns: [/^(ally_?drone|power_?ally)$/] },
 
     // Blocker enemy
     { logicalKey: 'enemy_Dungeon5BulletBlocker', exactTokens: ['enemy_dungeon5bulletblocker', 'dungeon5bulletblocker', 'bulletblocker'], containsPatterns: [/bullet_?blocker/] },
 
-    // Bosses & Dead Shrine
-    { logicalKey: 'boss_Boss1', exactTokens: ['boss_boss1', 'boss1', 'dungeon1_boss1'], containsPatterns: [/(^|_)boss_?1($|_)/] },
-    { logicalKey: 'boss_Boss2', exactTokens: ['boss_boss2', 'boss2', 'dungeon2_boss2'], containsPatterns: [/(^|_)boss_?2($|_)/] },
-    { logicalKey: 'boss_Boss3', exactTokens: ['boss_boss3', 'boss3', 'dungeon3_boss3'], containsPatterns: [/(^|_)boss_?3($|_)/] },
-    { logicalKey: 'boss_Boss4', exactTokens: ['boss_boss4', 'boss4', 'finalboss', 'dungeon5_boss4'], containsPatterns: [/(^|_)boss_?4($|_form1)/] },
-    { logicalKey: 'boss_Boss4_form2', exactTokens: ['boss_boss4_form2', 'boss4_form2', 'finalboss_form2'], containsPatterns: [/boss_?4.*(form2|phase2|second)/] },
-    { logicalKey: 'boss_BossTrueLast', exactTokens: ['boss_bosstruelast', 'bosstruelast', 'snow_bosstruelast', 'truelastboss'], containsPatterns: [/true_?last/] },
-    { logicalKey: 'boss_MinibossScarabA', exactTokens: ['boss_minibossscaraba', 'minibossscaraba', 'scaraba', 'boss_scarab_a'], containsPatterns: [/scarab_?a($|_)/] },
+    // Bosses, Minibosses, Parts & Dead Shrine
+    { logicalKey: 'boss_Boss1', exactTokens: ['boss_boss1', 'boss1body0', 'boss1', '_boss1', 'dungeon1_boss1'], containsPatterns: [/^boss_?1(_?body_?0)?$/] },
+    { logicalKey: 'boss_Boss2', exactTokens: ['boss_boss2', 'boss2body0', 'boss2', 'dungeon2_boss2'], containsPatterns: [/^boss_?2(_?body_?0)?$/] },
+    { logicalKey: 'boss_Boss3', exactTokens: ['boss_boss3', 'boss3head0', 'boss3body1-0', 'boss3', 'dungeon3_boss3'], containsPatterns: [/^boss_?3(_?head_?0|_?body1-0)?$/] },
+    { logicalKey: 'boss_Boss4', exactTokens: ['boss_boss4', 'boss4final', 'boss4', 'finalboss', 'dungeon5_boss4'], containsPatterns: [/^(boss_?4|boss4final|final_?boss)(_?form1)?$/] },
+    { logicalKey: 'boss_Boss4_form2', exactTokens: ['boss_boss4_form2', 'boss4_form2', 'boss4final2', 'finalboss_form2'], containsPatterns: [/boss_?4.*(form2|phase2|second)/] },
+    { logicalKey: 'boss_BossTrueLast', exactTokens: ['boss_bosstruelast', 'bosstruelastblue', 'bosstruelastpurple', 'bosstruelast', 'snow_bosstruelast', 'truelastboss'], containsPatterns: [/true_?last/] },
+    { logicalKey: 'boss_MinibossScarabA', exactTokens: ['boss_minibossscaraba', 'scarabt1s3', 'minibossscaraba', 'scaraba', 'boss_scarab_a'], containsPatterns: [/scarab_?a($|_)/] },
     { logicalKey: 'boss_MinibossScarabB', exactTokens: ['boss_minibossscarabb', 'minibossscarabb', 'scarabb', 'boss_scarab_b'], containsPatterns: [/scarab_?b($|_)/] },
     { logicalKey: 'boss_MinibossScarabC', exactTokens: ['boss_minibossscarabc', 'minibossscarabc', 'scarabc', 'boss_scarab_c'], containsPatterns: [/scarab_?c($|_)/] },
-    { logicalKey: 'boss_MinibossSnaker', exactTokens: ['boss_minibosssnaker', 'minibosssnaker', 'snaker'], containsPatterns: [/snaker/] },
-    { logicalKey: 'boss_MinibossBusher', exactTokens: ['boss_minibossbusher', 'minibossbusher', 'boss_busher'], containsPatterns: [/miniboss.*busher|boss.*busher/] },
-    { logicalKey: 'boss_MinibossSheller', exactTokens: ['boss_minibosssheller', 'minibosssheller', 'sheller'], containsPatterns: [/sheller/] },
-    { logicalKey: 'boss_MinibossBlober', exactTokens: ['boss_minibossblober', 'minibossblober', 'boss_blober'], containsPatterns: [/miniboss.*blober|boss.*blober/] },
-    { logicalKey: 'boss_MinibossDarkerA', exactTokens: ['boss_minibossdarkera', 'minibossdarkera', 'darkera'], containsPatterns: [/darker_?a/] },
-    { logicalKey: 'boss_MinibossDarkerB', exactTokens: ['boss_minibossdarkerb', 'minibossdarkerb', 'darkerb'], containsPatterns: [/darker_?b/] },
-    { logicalKey: 'boss_part_turret', exactTokens: ['boss_part_turret', 'boss_turret'], containsPatterns: [/boss.*turret/] },
-    { logicalKey: 'boss_part_wing', exactTokens: ['boss_part_wing', 'boss_wing'], containsPatterns: [/boss.*wing/] },
-    { logicalKey: 'boss_dead_shrine', exactTokens: ['boss_dead_shrine', 'bossdead4', 'boss_dead_4'], containsPatterns: [/boss_?dead/] },
+    { logicalKey: 'boss_MinibossSnaker', exactTokens: ['boss_minibosssnaker', 'minibosssnaker', 'snaker'], containsPatterns: [/^miniboss.*snaker$|^snaker$/] },
+    { logicalKey: 'boss_MinibossBusher', exactTokens: ['boss_minibossbusher', 'busher3eyes', 'minibossbusher', 'boss_busher'], containsPatterns: [/busher3eyes|miniboss.*busher|boss.*busher/] },
+    { logicalKey: 'boss_MinibossSheller', exactTokens: ['boss_minibosssheller', 'shellboss2', 'minibosssheller', 'sheller'], containsPatterns: [/shellboss|sheller/] },
+    { logicalKey: 'boss_MinibossBlober', exactTokens: ['boss_minibossblober', 'blobberbigbody', 'minibossblober', 'boss_blober'], containsPatterns: [/blobber_?big_?body|miniboss.*blober|boss.*blober/] },
+    { logicalKey: 'boss_MinibossDarkerA', exactTokens: ['boss_minibossdarkera', 'darkercore', 'minibossdarkera', 'darkera'], containsPatterns: [/darker_?(a|core)$/] },
+    { logicalKey: 'boss_MinibossDarkerB', exactTokens: ['boss_minibossdarkerb', 'minibossdarkerb', 'darkerb'], containsPatterns: [/darker_?b$/] },
+    { logicalKey: 'boss_part_turret', exactTokens: ['boss_part_turret', 'boss1turret0', 'boss2turret0', 'boss1turret1', 'boss2turret1', 'boss_turret'], containsPatterns: [/boss\d*_?turret/] },
+    { logicalKey: 'boss_part_wing', exactTokens: ['boss_part_wing', 'boss1wing0', 'boss2wingl0', 'boss3wing0', 'boss_wing'], containsPatterns: [/boss\d*_?wing[lr]?0$/] },
+    { logicalKey: 'boss_dead_shrine', exactTokens: ['boss_dead_shrine', 'boss3dead', 'bossdead4', 'boss_dead_4'], containsPatterns: [/boss\d*_?dead/] },
 
-    // 10 Bullets
+    // 10 Bullets (explicit colored/custom keys only — never bind monochrome white BulletRound or BlueBullet module icon!)
     { logicalKey: 'bullet_player', exactTokens: ['bullet_player', 'playerbullet', 'bullet_main'], containsPatterns: [/bullet.*(player|main)(?!.*super)/] },
     { logicalKey: 'bullet_rage', exactTokens: ['bullet_rage', 'playerragebullet', 'rage_bullet'], containsPatterns: [/bullet.*rage|rage.*bullet/] },
     { logicalKey: 'bullet_supershot', exactTokens: ['bullet_supershot', 'supershot_bullet', 'bullet_super'], containsPatterns: [/bullet.*super|super.*bullet/] },
@@ -384,76 +410,114 @@ function buildSpriteAliasRules(): readonly AliasRule[] {
     { logicalKey: 'bullet_enemy_dark', exactTokens: ['bullet_enemy_dark', 'bullet_dark'], containsPatterns: [/bullet.*dark/] },
     { logicalKey: 'bullet_enemy_death', exactTokens: ['bullet_enemy_death', 'bulletdeath', 'bullet_death'], containsPatterns: [/bullet.*death/] },
 
-    // Props
-    { logicalKey: 'prop_bush_0', exactTokens: ['prop_bush_0', 'bush_0', 'bush0', 'bush'], containsPatterns: [/^bush(_?0|_?a)?$/] },
-    { logicalKey: 'prop_bush_1', exactTokens: ['prop_bush_1', 'bush_1', 'bush1'], containsPatterns: [/^bush(_?1|_?b)$/] },
-    { logicalKey: 'prop_bush_2', exactTokens: ['prop_bush_2', 'bush_2', 'bush2'], containsPatterns: [/^bush(_?2|_?c)$/] },
-    { logicalKey: 'prop_crystal_blue', exactTokens: ['prop_crystal_blue', 'crystal_blue', 'crystalblue'], containsPatterns: [/crystal.*blue/] },
-    { logicalKey: 'prop_crystal_red', exactTokens: ['prop_crystal_red', 'crystal_red', 'crystalred'], containsPatterns: [/crystal.*red/] },
-    { logicalKey: 'prop_crystal_gold', exactTokens: ['prop_crystal_gold', 'crystal_gold', 'crystalgold'], containsPatterns: [/crystal.*gold/] },
-    { logicalKey: 'prop_crystal_dark', exactTokens: ['prop_crystal_dark', 'crystal_dark', 'crystaldark'], containsPatterns: [/crystal.*dark/] },
-    { logicalKey: 'prop_ruin_pillar', exactTokens: ['prop_ruin_pillar', 'ruin_pillar', 'pillar'], containsPatterns: [/pillar/] },
-    { logicalKey: 'prop_ruin_arch', exactTokens: ['prop_ruin_arch', 'ruin_arch', 'arch'], containsPatterns: [/ruin.*arch|^arch$/] },
+    // Props & Crystals (Wave 1 + Wave 2 biome diorama landmarks)
+    { logicalKey: 'prop_bush_0', exactTokens: ['prop_bush_0', 'bush', 'bush_0', 'bush0'], containsPatterns: [/^bush(_?0|_?a)?$/] },
+    { logicalKey: 'prop_bush_1', exactTokens: ['prop_bush_1', 'bushblue', 'bush_1', 'bush1'], containsPatterns: [/^bush(_?1|_?b|blue)$/] },
+    { logicalKey: 'prop_bush_2', exactTokens: ['prop_bush_2', 'bushbluemedium', 'bush_2', 'bush2'], containsPatterns: [/^bush(_?2|_?c|bluemedium)$/] },
+    { logicalKey: 'prop_crystal_blue', exactTokens: ['prop_crystal_blue', 'crystalblue', 'crystal_blue', 'crystalbluesmall'], containsPatterns: [/^crystal_?blue(_?small)?$/] },
+    { logicalKey: 'prop_crystal_red', exactTokens: ['prop_crystal_red', 'crystal3', 'crystal4', 'crystal2', 'crystal1', 'crystal_red', 'crystalred'], containsPatterns: [/^crystal_?red$/] },
+    { logicalKey: 'prop_crystal_gold', exactTokens: ['prop_crystal_gold', 'crystal_gold', 'crystalgold'], containsPatterns: [/^crystal_?gold$/] },
+    { logicalKey: 'prop_crystal_dark', exactTokens: ['prop_crystal_dark', 'crystalbossfinal2', 'crystal_dark', 'crystaldark'], containsPatterns: [/^crystal_?dark$|^crystalbossfinal2$/] },
+    { logicalKey: 'prop_ruin_pillar', exactTokens: ['prop_ruin_pillar', 'stele1', 'stele2', 'ruin_pillar', 'pillar'], containsPatterns: [/^ruin_?pillar$|^pillar$/] },
+    { logicalKey: 'prop_ruin_arch', exactTokens: ['prop_ruin_arch', 'dungeonentrance', 'doorwayup', 'ruin_arch', 'arch'], containsPatterns: [/ruin.*arch|^arch$|^dungeonentrance$/] },
     { logicalKey: 'prop_cracked_wall', exactTokens: ['prop_cracked_wall', 'cracked_wall', 'destructible_wall'], containsPatterns: [/cracked_?wall/] },
-    { logicalKey: 'prop_bridge', exactTokens: ['prop_bridge', 'bridge', 'wood_bridge'], containsPatterns: [/^bridge$|wood_?bridge/] },
-    { logicalKey: 'prop_springboard', exactTokens: ['prop_springboard', 'springboard', 'bumper_jump'], containsPatterns: [/springboard/] },
-    { logicalKey: 'prop_lilypad_0', exactTokens: ['prop_lilypad_0', 'lilypad_0', 'lilypad'], containsPatterns: [/lily_?pad(_?0)?$/] },
-    { logicalKey: 'prop_lilypad_1', exactTokens: ['prop_lilypad_1', 'lilypad_1'], containsPatterns: [/lily_?pad_?1$/] },
-    { logicalKey: 'prop_lotus', exactTokens: ['prop_lotus', 'lotus'], containsPatterns: [/lotus/] },
-    { logicalKey: 'prop_checkpoint_off', exactTokens: ['prop_checkpoint_off', 'checkpoint_off', 'checkpoint_idle'], containsPatterns: [/^(?!.*icon).*checkpoint.*(?:^|_)(off|idle|inactive)(?:$|_)/] },
-    { logicalKey: 'prop_checkpoint_on', exactTokens: ['prop_checkpoint_on', 'checkpoint_on', 'checkpoint_active'], containsPatterns: [/^(?!.*icon).*checkpoint.*(?:^|_)(on|active|lit)(?:$|_)/] },
-    { logicalKey: 'prop_portal', exactTokens: ['prop_portal', 'portal', 'teleporter'], containsPatterns: [/^portal$|vortex_?portal/] },
-    { logicalKey: 'prop_house', exactTokens: ['prop_house', 'house', 'cottage'], containsPatterns: [/^(town_?)?house$|cottage/] },
-    { logicalKey: 'prop_forge', exactTokens: ['prop_forge', 'forge', 'anvil'], containsPatterns: [/forge|anvil/] },
+    { logicalKey: 'prop_bridge', exactTokens: ['prop_bridge', 'bridgebig1', 'bridgebig2', 'bridge_0', 'wood_bridge', 'bridge'], containsPatterns: [/^bridge_?big_?[12]$|^wood_?bridge$/] },
+    { logicalKey: 'prop_springboard', exactTokens: ['prop_springboard', 'springboardtop', 'springboarddown', 'springboard', 'bumper_jump'], containsPatterns: [/^springboard_?(top|down)?$/] },
+    { logicalKey: 'prop_lilypad_0', exactTokens: ['prop_lilypad_0', 'waterlilly', 'waterlilly2', 'lilypad_0', 'lilypad'], containsPatterns: [/^(water_?lill?y(_?2)?|lily_?pad(_?0)?)$/] },
+    { logicalKey: 'prop_lilypad_1', exactTokens: ['prop_lilypad_1', 'waterlilly3', 'waterlillygold', 'lilypad_1'], containsPatterns: [/^(water_?lill?y_?(3|gold)|lily_?pad_?1)$/] },
+    { logicalKey: 'prop_lotus', exactTokens: ['prop_lotus', 'waterlillyflower1', 'lotus'], containsPatterns: [/^(water_?lill?y_?flower_?1|lotus)$/] },
+    // World Checkpoints: crystal obelisks ONLY — strictly NEVER minimap icons (`CheckpointIcon2`, `Icon*`)!
+    { logicalKey: 'prop_checkpoint_off', exactTokens: ['prop_checkpoint_off', 'checkpoint_off', 'checkpoint_idle', 'checkpoint_obelisk_off'], containsPatterns: [/^(?!.*(icon|minimap|marker|ui)).*checkpoint.*(?:^|_)(off|idle|inactive)(?:$|_)/] },
+    { logicalKey: 'prop_checkpoint_on', exactTokens: ['prop_checkpoint_on', 'checkpoint_on', 'checkpoint_active', 'checkpoint_obelisk_on'], containsPatterns: [/^(?!.*(icon|minimap|marker|ui)).*checkpoint.*(?:^|_)(on|active|lit)(?:$|_)/] },
+    { logicalKey: 'prop_portal', exactTokens: ['prop_portal', 'portal', 'vortex_portal', 'teleporter'], containsPatterns: [/^portal$|vortex_?portal/] },
+    { logicalKey: 'prop_house', exactTokens: ['prop_house', 'roof', 'roofgold', 'house', 'cottage'], containsPatterns: [/^(town_?)?house$|cottage|^roof(gold)?$/] },
+    { logicalKey: 'prop_forge', exactTokens: ['prop_forge', 'forge', 'anvil'], containsPatterns: [/^(blacksmith_?)?forge$|^anvil$/] },
     { logicalKey: 'prop_jar', exactTokens: ['prop_jar', 'jar', 'pot'], containsPatterns: [/^jar$|house_?jar/] },
-    { logicalKey: 'prop_coconut', exactTokens: ['prop_coconut', 'coconut'], containsPatterns: [/coconut/] },
-    { logicalKey: 'prop_rock', exactTokens: ['prop_rock', 'rock', 'boulder'], containsPatterns: [/^rock$|boulder/] },
+    { logicalKey: 'prop_coconut', exactTokens: ['prop_coconut', 'palmcoconut', 'coconut'], containsPatterns: [/^(palm_?)?coconut$/] },
+    { logicalKey: 'prop_rock', exactTokens: ['prop_rock', 'rock1', 'rock2', 'rock', 'boulder'], containsPatterns: [/^rock_?[12]?$|boulder/] },
 
-    // NPCs
-    { logicalKey: 'npc_crystal', exactTokens: ['npc_crystal', 'crystalized_npc', 'npc_prison'], containsPatterns: [/npc.*crystal|crystal.*npc/] },
-    { logicalKey: 'npc_townsfolk', exactTokens: ['npc_townsfolk', 'townsfolk', 'familly1', 'npc_villager'], containsPatterns: [/townsfolk|familly/] },
-    { logicalKey: 'npc_blacksmith', exactTokens: ['npc_blacksmith', 'blacksmith'], containsPatterns: [/blacksmith/] },
-    { logicalKey: 'npc_merchant', exactTokens: ['npc_merchant', 'merchant', 'mercanthub'], containsPatterns: [/mercant|merchant/] },
-    { logicalKey: 'npc_bard', exactTokens: ['npc_bard', 'bard'], containsPatterns: [/(^|_)bard($|_)/] },
-    { logicalKey: 'npc_healer', exactTokens: ['npc_healer', 'healer'], containsPatterns: [/healer/] },
-    { logicalKey: 'npc_scarab_collector', exactTokens: ['npc_scarab_collector', 'scarabcollector'], containsPatterns: [/scarab_?collector/] },
+    // Wave 2 biome diorama landmarks, races, Arena & shrine props
+    { logicalKey: 'prop_snow_pine', exactTokens: ['prop_snow_pine', 'treesnowleaf', 'snow_pine', 'pine_snow'], containsPatterns: [/snow_?pine|^treesnowleaf$/] },
+    { logicalKey: 'prop_ice_crystal', exactTokens: ['prop_ice_crystal', 'crystalbluesnow1', 'crystalbluesnow2', 'ice_crystal'], containsPatterns: [/ice_?crystal|^crystalbluesnow[12]$/] },
+    { logicalKey: 'prop_desert_obelisk', exactTokens: ['prop_desert_obelisk', 'stelebig', 'desert_obelisk', 'obelisk'], containsPatterns: [/desert_?obelisk|^stelebig$/] },
+    { logicalKey: 'prop_cactus', exactTokens: ['prop_cactus', 'cactus', 'saguaro'], containsPatterns: [/^cactus$|saguaro/] },
+    { logicalKey: 'prop_coral_pillar', exactTokens: ['prop_coral_pillar', 'coral_pillar', 'coral'], containsPatterns: [/coral_?pillar/] },
+    { logicalKey: 'prop_scrap_gear', exactTokens: ['prop_scrap_gear', 'scrap_gear', 'cogwheel'], containsPatterns: [/scrap_?gear|cogwheel/] },
+    { logicalKey: 'prop_swamp_lantern', exactTokens: ['prop_swamp_lantern', 'swamp_lantern', 'lantern'], containsPatterns: [/swamp_?lantern|^lantern$/] },
+    { logicalKey: 'prop_obsidian_monolith', exactTokens: ['prop_obsidian_monolith', 'statueunchosen', 'obsidian_monolith', 'monolith'], containsPatterns: [/obsidian_?monolith|^statueunchosen$/] },
+    { logicalKey: 'prop_void_rift', exactTokens: ['prop_void_rift', 'void_rift', 'rift'], containsPatterns: [/void_?rift/] },
+    { logicalKey: 'prop_race_gate', exactTokens: ['prop_race_gate', 'race_gate', 'start_gate'], containsPatterns: [/race_?gate/] },
+    { logicalKey: 'prop_race_torch', exactTokens: ['prop_race_torch', 'torch', 'torchstand', 'race_torch'], containsPatterns: [/^(race_?)?torch(_?stand)?$/] },
+    { logicalKey: 'prop_arena_pedestal', exactTokens: ['prop_arena_pedestal', 'pickupstanddungeon', 'skullarena', 'arena_pedestal'], containsPatterns: [/arena_?pedestal|^pickupstanddungeon$/] },
+    { logicalKey: 'prop_medal_hitless', exactTokens: ['prop_medal_hitless', 'medalfivehearts', 'medal_hitless'], containsPatterns: [/medal_?(hitless|five_?hearts)/] },
+    { logicalKey: 'prop_tombstone', exactTokens: ['prop_tombstone', 'stele3', 'stele4', 'tombstone', 'gravestone'], containsPatterns: [/tombstone|gravestone|^stele[34]$/] },
+    { logicalKey: 'prop_ancient_tree', exactTokens: ['prop_ancient_tree', 'treenpctrunk', 'treefallleaf', 'ancient_tree'], containsPatterns: [/ancient_?tree|^treenpctrunk$/] },
+    { logicalKey: 'prop_turtle_shell', exactTokens: ['prop_turtle_shell', 'turtlebody', 'turtle2', 'turtle_shell'], containsPatterns: [/turtle_?(shell|body)$|^turtle2$/] },
 
-    // Pickups
-    { logicalKey: 'pickup_hp', exactTokens: ['pickup_hp', 'hp_pickup', 'heart_pickup', 'hpdrop'], containsPatterns: [/(pickup|drop).*(hp|heart)/] },
-    { logicalKey: 'pickup_energy', exactTokens: ['pickup_energy', 'energy_pickup', 'energydrop'], containsPatterns: [/(pickup|drop).*energy/] },
-    { logicalKey: 'pickup_xp', exactTokens: ['pickup_xp', 'xp_pickup', 'xpcrystal'], containsPatterns: [/(pickup|drop).*xp|xp_?crystal/] },
-    { logicalKey: 'pickup_supercrystal', exactTokens: ['pickup_supercrystal', 'supercrystal', 'super_crystal'], containsPatterns: [/super_?crystal/] },
-    { logicalKey: 'pickup_scarab', exactTokens: ['pickup_scarab', 'scarab_pickup', 'scarab'], containsPatterns: [/pickup.*scarab|^scarab$/] },
-    { logicalKey: 'pickup_gun', exactTokens: ['pickup_gun', 'gun_pickup', 'bulletnumber_pickup'], containsPatterns: [/pickup.*gun|gun_?upgrade/] },
-    { logicalKey: 'pickup_skill', exactTokens: ['pickup_skill', 'skill_pickup'], containsPatterns: [/pickup.*skill/] },
-    { logicalKey: 'pickup_power', exactTokens: ['pickup_power', 'power_pickup'], containsPatterns: [/pickup.*power/] },
-    { logicalKey: 'pickup_module', exactTokens: ['pickup_module', 'module_pickup'], containsPatterns: [/pickup.*module/] },
-    { logicalKey: 'pickup_key', exactTokens: ['pickup_key', 'key_pickup', 'dungeon_key'], containsPatterns: [/pickup.*key|dungeon_?key/] },
-    { logicalKey: 'pickup_lore', exactTokens: ['pickup_lore', 'lore_pickup', 'lore_tablet'], containsPatterns: [/pickup.*lore|lore_?tablet/] },
-    { logicalKey: 'pickup_map', exactTokens: ['pickup_map', 'map_pickup', 'map_fragment'], containsPatterns: [/pickup.*map|map_?fragment/] },
+    // NPCs (all 7 storybook NPC roles — strictly excludes IconFamilly & outlines!)
+    { logicalKey: 'npc_crystal', exactTokens: ['npc_crystal', 'crystalnpc', 'crystalized_npc', 'npc_prison'], containsPatterns: [/^(crystal_?npc|npc_?crystal)$/] },
+    { logicalKey: 'npc_townsfolk', exactTokens: ['npc_townsfolk', 'family1', 'family2', 'family3', 'townsfolk', 'familly1', 'npc_villager'], containsPatterns: [/^(townsfolk|familly?[123]|npc_?villager)$/] },
+    { logicalKey: 'npc_blacksmith', exactTokens: ['npc_blacksmith', 'blacksmith'], containsPatterns: [/^blacksmith$/] },
+    { logicalKey: 'npc_merchant', exactTokens: ['npc_merchant', 'merchanthub', 'merchant', 'mercanthub', 'frogbodymercant'], containsPatterns: [/^(merchanthub|mercanthub|merchant|frogbodymercant)$/] },
+    { logicalKey: 'npc_bard', exactTokens: ['npc_bard', 'bard'], containsPatterns: [/^bard$/] },
+    { logicalKey: 'npc_healer', exactTokens: ['npc_healer', 'healer'], containsPatterns: [/^healer$/] },
+    { logicalKey: 'npc_scarab_collector', exactTokens: ['npc_scarab_collector', 'scarabcollector'], containsPatterns: [/^scarab_?collector$/] },
+
+    // Pickups (world drop sprites ONLY — never HUD icons!)
+    { logicalKey: 'pickup_hp', exactTokens: ['pickup_hp', 'heartcrystal', '_dropcrystalhp', 'hp_pickup', 'heart_pickup', 'hpdrop'], containsPatterns: [/^(heart_?crystal|_?drop_?crystal_?hp|pickup_?hp)$/] },
+    { logicalKey: 'pickup_energy', exactTokens: ['pickup_energy', 'bluecrystalenergy', 'dropcrystalenergy', 'energy_pickup', 'energydrop'], containsPatterns: [/^(blue_?crystal_?energy|drop_?crystal_?energy|pickup_?energy)$/] },
+    { logicalKey: 'pickup_xp', exactTokens: ['pickup_xp', 'bluecrystalshard', '_crystal', 'xp_pickup', 'xpcrystal'], containsPatterns: [/^(blue_?crystal_?shard|xp_?crystal|pickup_?xp)$/] },
+    { logicalKey: 'pickup_supercrystal', exactTokens: ['pickup_supercrystal', 'dropcrystalsuper', 'dropcrystalsupersmall', 'supercrystal', 'super_crystal'], containsPatterns: [/^(drop_?crystal_?super|super_?crystal)$/] },
+    { logicalKey: 'pickup_scarab', exactTokens: ['pickup_scarab', 'scarabbody', 'scarab_pickup', 'scarab'], containsPatterns: [/^(pickup_?scarab|scarab_?body|scarab)$/] },
+    { logicalKey: 'pickup_gun', exactTokens: ['pickup_gun', 'weapon1', 'weapon0', 'weapon2', 'gun_pickup', 'bulletnumber_pickup'], containsPatterns: [/^(pickup_?gun|gun_?upgrade|weapon[012])$/] },
+    { logicalKey: 'pickup_skill', exactTokens: ['pickup_skill', 'bluecrystalskill', 'skill_pickup'], containsPatterns: [/^(pickup_?skill|blue_?crystal_?skill)$/] },
+    { logicalKey: 'pickup_power', exactTokens: ['pickup_power', 'primordialcrystal', 'idolbomb', 'power_pickup'], containsPatterns: [/^(pickup_?power|primordial_?crystal)$/] },
+    { logicalKey: 'pickup_module', exactTokens: ['pickup_module', 'module_pickup'], containsPatterns: [/^pickup_?module$|^module_?pickup$/] },
+    { logicalKey: 'pickup_key', exactTokens: ['pickup_key', 'bosskey', 'keys', 'crystalkey', 'key_pickup', 'dungeon_key'], containsPatterns: [/^(pickup_?key|dungeon_?key|boss_?key|crystal_?key|keys)$/] },
+    { logicalKey: 'pickup_lore', exactTokens: ['pickup_lore', 'loretablet', 'lore_pickup', 'lore_tablet'], containsPatterns: [/^(pickup_?lore|lore_?tablet)$/] },
+    { logicalKey: 'pickup_map', exactTokens: ['pickup_map', 'mappiece', 'map_pickup', 'map_fragment'], containsPatterns: [/^(pickup_?map|map_?piece|map_?fragment)$/] },
 
     // FX
-    { logicalKey: 'fx_shadow_soft', exactTokens: ['fx_shadow_soft', 'shadow_soft', 'shadow'], containsPatterns: [/shadow_?soft/] },
-    { logicalKey: 'fx_light_radial', exactTokens: ['fx_light_radial', 'light_radial', 'point_light'], containsPatterns: [/light_?radial|point_?light/] },
-    { logicalKey: 'fx_ring_shockwave', exactTokens: ['fx_ring_shockwave', 'ring_shockwave', 'shockwave'], containsPatterns: [/shockwave/] },
-    { logicalKey: 'fx_particle_soft', exactTokens: ['fx_particle_soft', 'particle_soft', 'particle'], containsPatterns: [/particle_?soft/] },
+    { logicalKey: 'fx_shadow_soft', exactTokens: ['fx_shadow_soft', 'shadow_soft'], containsPatterns: [/^shadow_?soft$/] },
+    { logicalKey: 'fx_light_radial', exactTokens: ['fx_light_radial', 'light_radial', 'point_light'], containsPatterns: [/^(light_?radial|point_?light)$/] },
+    { logicalKey: 'fx_ring_shockwave', exactTokens: ['fx_ring_shockwave', 'ring_shockwave', 'shockwave'], containsPatterns: [/^ring_?shockwave$|^shockwave$/] },
+    { logicalKey: 'fx_particle_soft', exactTokens: ['fx_particle_soft', 'particle_soft'], containsPatterns: [/^particle_?soft$/] },
   ];
 
-  // Dynamically generate exact + regex alias rules for all 20 active enemy families x 3 tiers
+  // Dynamically generate exact + retail <Family>T<tier>S<size> alias rules for all 20 active enemy families x 3 tiers
   for (const family of ACTIVE_ENEMY_FAMILY_IDS) {
     const low = family.toLowerCase();
     for (const tier of [1, 2, 3] as const) {
+      const extraTokens: string[] = [];
+      if (family === 'Frogger') {
+        if (tier === 1) extraTokens.push('frogbody', 'frogbodybig');
+        else extraTokens.push(`frogbodyt${tier}`, `frogbodybigt${tier}`);
+      } else if (family === 'Blober') {
+        extraTokens.push(`blobbert${tier}s1`, `blobbert${tier}s2`, `blobbert${tier}s3`);
+        if (tier === 1) extraTokens.push('blobberbody');
+      } else if (family === 'Junker' && tier === 1) {
+        extraTokens.push('junkerbody', '_junker');
+      }
+
+      // Avoid matching bare 'slider' (14x14 UI Slider widget), 'bush' (prop_bush_0), or 'jar' (prop_jar)
+      const allowBareFamily =
+        tier === 1 && family !== 'Slider' && family !== 'Busher' && family !== 'Jarrer';
+
       rules.push({
         logicalKey: `enemy_${family}_t${tier}`,
         exactTokens: [
           `enemy_${low}_t${tier}`,
+          `${low}t${tier}s1`,
+          `${low}t${tier}s2`,
+          `${low}t${tier}s3`,
           `${low}_t${tier}`,
           `${low}${tier}`,
           `enemy_${low}_${tier}`,
-          ...(tier === 1 ? [`enemy_${low}`, low] : []),
+          ...extraTokens,
+          ...(allowBareFamily ? [`enemy_${low}`, low] : [`enemy_${low}`]),
         ],
         containsPatterns: [
-          new RegExp(`(^|_)${low}(_|)(t|tier)?${tier}($|_)`),
+          new RegExp(`^${low}(solid)?_?(t|tier)?${tier}(s[123])?$`),
         ],
       });
     }
@@ -465,33 +529,45 @@ function buildSpriteAliasRules(): readonly AliasRule[] {
 const SPRITE_ALIAS_RULES: readonly AliasRule[] = buildSpriteAliasRules();
 const BUILTIN_KEY_SET = new Set<string>(BUILTIN_SPRITE_KEYS);
 
-const EXACT_ALIAS_MAP: ReadonlyMap<string, string> = (() => {
-  const map = new Map<string, string>();
+interface AliasMatch {
+  readonly logicalKey: string;
+  /** Higher bonus = stronger preference among multiple candidate sprites mapping to the same key */
+  readonly bonus: number;
+}
+
+const EXACT_ALIAS_MAP: ReadonlyMap<string, AliasMatch> = (() => {
+  const map = new Map<string, AliasMatch>();
+  const put = (tok: string, logicalKey: string, bonus: number) => {
+    if (!tok) return;
+    const prev = map.get(tok);
+    if (!prev || bonus > prev.bonus) {
+      map.set(tok, { logicalKey, bonus });
+    }
+  };
   for (const key of BUILTIN_SPRITE_KEYS) {
-    map.set(key.toLowerCase(), key);
-    map.set(normalizeToken(key), key);
-    map.set(compactToken(key), key);
+    put(key.toLowerCase(), key, 60);
+    put(normalizeToken(key), key, 58);
+    put(compactToken(key), key, 56);
   }
   for (const rule of SPRITE_ALIAS_RULES) {
-    for (const tok of rule.exactTokens) {
-      if (!map.has(tok)) map.set(tok, rule.logicalKey);
-      const compact = compactToken(tok);
-      if (compact && !map.has(compact)) map.set(compact, rule.logicalKey);
-    }
+    rule.exactTokens.forEach((tok, idx) => {
+      const bonus = Math.max(10, 50 - idx * 3);
+      put(tok.toLowerCase(), rule.logicalKey, bonus);
+      put(normalizeToken(tok), rule.logicalKey, bonus - 1);
+      put(compactToken(tok), rule.logicalKey, bonus - 2);
+    });
   }
   return map;
 })();
 
-/**
- * Pure helper mapping any extracted retail sprite or texture filename/name
- * to a logical Krunked sprite key (or `null` if unmatched).
- */
-export function resolveLogicalSpriteKey(rawName: string): string | null {
+function resolveLogicalSpriteMatch(rawName: string): AliasMatch | null {
   if (!rawName) return null;
-  if (BUILTIN_KEY_SET.has(rawName)) return rawName;
+  if (BUILTIN_KEY_SET.has(rawName)) return { logicalKey: rawName, bonus: 70 };
 
   const trimmed = rawName.replace(/\.[a-z0-9]+$/i, '');
-  if (BUILTIN_KEY_SET.has(trimmed)) return trimmed;
+  if (BUILTIN_KEY_SET.has(trimmed)) return { logicalKey: trimmed, bonus: 68 };
+
+  if (isExcludedNonWorldSpriteName(trimmed)) return null;
 
   const lower = trimmed.toLowerCase();
   const exactLower = EXACT_ALIAS_MAP.get(lower);
@@ -508,11 +584,21 @@ export function resolveLogicalSpriteKey(rawName: string): string | null {
   for (const rule of SPRITE_ALIAS_RULES) {
     if (!rule.containsPatterns) continue;
     for (const pattern of rule.containsPatterns) {
-      if (pattern.test(norm)) return rule.logicalKey;
+      if (pattern.test(norm) || pattern.test(compact)) {
+        return { logicalKey: rule.logicalKey, bonus: 8 };
+      }
     }
   }
 
   return null;
+}
+
+/**
+ * Pure helper mapping any extracted retail sprite or texture filename/name
+ * to a logical Krunked sprite key (or `null` if unmatched).
+ */
+export function resolveLogicalSpriteKey(rawName: string): string | null {
+  return resolveLogicalSpriteMatch(rawName)?.logicalKey ?? null;
 }
 
 /**
@@ -536,10 +622,11 @@ export function mapManifestToSpriteBindings(
     }
   };
 
-  // Pass 1: Sprite entries referencing decoded textures
+  // Pass 1: Sprite entries referencing decoded textures (preferred over raw texture sheets)
   for (const sprite of bundle.manifest.sprites) {
-    const logicalKey = resolveLogicalSpriteKey(sprite.name);
-    if (!logicalKey) continue;
+    const match = resolveLogicalSpriteMatch(sprite.name);
+    if (!match) continue;
+    const { logicalKey, bonus } = match;
 
     const texPathIdStr = bundle.spriteTexturePathIdStr.get(sprite) ?? String(sprite.texturePathId ?? 0);
     const tex =
@@ -558,7 +645,8 @@ export function mapManifestToSpriteBindings(
         : Math.max(0, Math.min(Math.max(0, tex.height - rectH), rawY));
 
     const isExact = sprite.name === logicalKey || sprite.name.toLowerCase() === logicalKey.toLowerCase();
-    tryBind(logicalKey, isExact ? 100 : 75, {
+    const score = (isExact ? 200 : 120) + bonus;
+    tryBind(logicalKey, score, {
       logicalKey,
       sourceSpriteName: sprite.name,
       textureRelativePath: tex.relativePath,
@@ -572,13 +660,21 @@ export function mapManifestToSpriteBindings(
   for (const tex of bundle.manifest.textures) {
     if (!tex.decoded || !tex.relativePath) continue;
     const baseName = tex.relativePath.split('/').pop() ?? tex.name;
-    const logicalKey = resolveLogicalSpriteKey(tex.name) ?? resolveLogicalSpriteKey(baseName);
-    if (!logicalKey) continue;
+    const match = resolveLogicalSpriteMatch(tex.name) ?? resolveLogicalSpriteMatch(baseName);
+    if (!match) continue;
+    const { logicalKey, bonus } = match;
 
     const isExact =
       tex.name === logicalKey ||
       baseName.replace(/\.[a-z0-9]+$/i, '').toLowerCase() === logicalKey.toLowerCase();
-    tryBind(logicalKey, isExact ? 95 : 50, {
+
+    // Never bind massive uncropped multi-tile atlas sheets (e.g. 1060x1060 Bridge tileset) to props
+    if (!isExact && logicalKey.startsWith('prop_') && tex.width >= 900 && tex.height >= 900) {
+      continue;
+    }
+
+    const score = (isExact ? 195 : 80) + bonus;
+    tryBind(logicalKey, score, {
       logicalKey,
       sourceSpriteName: tex.name,
       textureRelativePath: tex.relativePath,
