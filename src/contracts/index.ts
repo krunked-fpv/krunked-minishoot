@@ -199,57 +199,57 @@ export interface GunBarrelOffset {
 /** mainGun[0..4] corresponding to BulletNumber Lv 1..5 */
 export const MAIN_GUN_EMITTERS: readonly (readonly GunBarrelOffset[])[] = [
   // Lv 1 (1 barrel)
-  [{ lateralOffset: 0.0, forwardOffset: 0.42, angleDeg: 0 }],
+  [{ forwardOffset: 0.371, lateralOffset: 0.0, angleDeg: 0 }],
   // Lv 2 (2 barrels)
   [
-    { lateralOffset: -0.18, forwardOffset: 0.38, angleDeg: -1.5 },
-    { lateralOffset: 0.18, forwardOffset: 0.38, angleDeg: 1.5 },
+    { forwardOffset: 0.276, lateralOffset: -0.1, angleDeg: -1 },
+    { forwardOffset: 0.276, lateralOffset: 0.1, angleDeg: 1 },
   ],
   // Lv 3 (3 barrels)
   [
-    { lateralOffset: 0.0, forwardOffset: 0.44, angleDeg: 0 },
-    { lateralOffset: -0.24, forwardOffset: 0.34, angleDeg: -5 },
-    { lateralOffset: 0.24, forwardOffset: 0.34, angleDeg: 5 },
+    { forwardOffset: 0.376, lateralOffset: 0.0, angleDeg: 0 },
+    { forwardOffset: 0.188, lateralOffset: -0.15, angleDeg: -3 },
+    { forwardOffset: 0.188, lateralOffset: 0.15, angleDeg: 3 },
   ],
   // Lv 4 (4 barrels)
   [
-    { lateralOffset: -0.14, forwardOffset: 0.42, angleDeg: -2 },
-    { lateralOffset: 0.14, forwardOffset: 0.42, angleDeg: 2 },
-    { lateralOffset: -0.32, forwardOffset: 0.3, angleDeg: -8 },
-    { lateralOffset: 0.32, forwardOffset: 0.3, angleDeg: 8 },
+    { forwardOffset: 0.388, lateralOffset: -0.07, angleDeg: -1 },
+    { forwardOffset: 0.388, lateralOffset: 0.07, angleDeg: 1 },
+    { forwardOffset: 0.188, lateralOffset: -0.21, angleDeg: -4 },
+    { forwardOffset: 0.188, lateralOffset: 0.21, angleDeg: 4 },
   ],
   // Lv 5 (5 barrels)
   [
-    { lateralOffset: 0.0, forwardOffset: 0.46, angleDeg: 0 },
-    { lateralOffset: -0.2, forwardOffset: 0.38, angleDeg: -4 },
-    { lateralOffset: 0.2, forwardOffset: 0.38, angleDeg: 4 },
-    { lateralOffset: -0.36, forwardOffset: 0.28, angleDeg: -10 },
-    { lateralOffset: 0.36, forwardOffset: 0.28, angleDeg: 10 },
+    { forwardOffset: 0.368, lateralOffset: 0.0, angleDeg: 0 },
+    { forwardOffset: 0.258, lateralOffset: -0.1, angleDeg: -3 },
+    { forwardOffset: 0.258, lateralOffset: 0.1, angleDeg: 3 },
+    { forwardOffset: 0.158, lateralOffset: -0.2, angleDeg: -6 },
+    { forwardOffset: 0.158, lateralOffset: 0.2, angleDeg: 6 },
   ],
 ] as const;
 
-/** supershotExtra[0..2] adding +2 / +4 / +6 streams (up to 11 total with Lv5 mainGun) */
+/** supershotExtra[0..2] cumulative +2 / +4 / +6 streams (up to 11 total with Lv5 mainGun) */
 export const SUPERSHOT_EXTRA_EMITTERS: readonly (readonly GunBarrelOffset[])[] = [
-  // Tier 0 (+2 streams)
+  // Extra 1 (+2 streams)
   [
-    { lateralOffset: -0.26, forwardOffset: 0.26, angleDeg: -14 },
-    { lateralOffset: 0.26, forwardOffset: 0.26, angleDeg: 14 },
+    { forwardOffset: 0.088, lateralOffset: -0.4, angleDeg: -5 },
+    { forwardOffset: 0.088, lateralOffset: 0.4, angleDeg: 5 },
   ],
-  // Tier 1 (+4 streams)
+  // Extra 2 (+4 streams)
   [
-    { lateralOffset: -0.26, forwardOffset: 0.26, angleDeg: -14 },
-    { lateralOffset: 0.26, forwardOffset: 0.26, angleDeg: 14 },
-    { lateralOffset: -0.34, forwardOffset: 0.2, angleDeg: -22 },
-    { lateralOffset: 0.34, forwardOffset: 0.2, angleDeg: 22 },
+    { forwardOffset: 0.088, lateralOffset: -0.4, angleDeg: -5 },
+    { forwardOffset: 0.088, lateralOffset: 0.4, angleDeg: 5 },
+    { forwardOffset: 0.088, lateralOffset: -0.45, angleDeg: -8 },
+    { forwardOffset: 0.088, lateralOffset: 0.45, angleDeg: 8 },
   ],
-  // Tier 2 (+6 streams -> 5 + 6 = 11 total)
+  // Extra 3 (+6 streams -> 5 + 6 = 11 total)
   [
-    { lateralOffset: -0.26, forwardOffset: 0.26, angleDeg: -14 },
-    { lateralOffset: 0.26, forwardOffset: 0.26, angleDeg: 14 },
-    { lateralOffset: -0.34, forwardOffset: 0.2, angleDeg: -22 },
-    { lateralOffset: 0.34, forwardOffset: 0.2, angleDeg: 22 },
-    { lateralOffset: -0.4, forwardOffset: 0.14, angleDeg: -30 },
-    { lateralOffset: 0.4, forwardOffset: 0.14, angleDeg: 30 },
+    { forwardOffset: 0.088, lateralOffset: -0.4, angleDeg: -5 },
+    { forwardOffset: 0.088, lateralOffset: 0.4, angleDeg: 5 },
+    { forwardOffset: 0.088, lateralOffset: -0.45, angleDeg: -8 },
+    { forwardOffset: 0.088, lateralOffset: 0.45, angleDeg: 8 },
+    { forwardOffset: 0.088, lateralOffset: -0.45, angleDeg: -11 },
+    { forwardOffset: 0.088, lateralOffset: 0.45, angleDeg: 11 },
   ],
 ] as const;
 
@@ -278,8 +278,16 @@ export const BULLET_RADII = {
 
 export const COMBAT_CONSTANTS = {
   homingExponent: 1.2,
-  mainBulletHomingRadiusBonus: 1.5,
-  mainBulletHomingMaxAngleDeg: 35,
+  mainBulletHomingRadiusBonus: 5.0,
+  mainBulletHomingMaxAngleDeg: 16,
+  weaponTargetScanAngleDeg: 12,
+  supershotHomingConeDeg: 45,
+  homingPowerNormal: 0.1,
+  homingPowerRage: 0.07,
+  homingPowerSupershot: 0.09,
+  homingPowerPrimordial: 0.08,
+  supershotFirerateMod: 0.6,
+  supershotRangeMod: 1.2,
   primordialDamageMultiplier: 19,
   primordialFireDelayMultiplier: 1.8,
   rageDamageMultiplier: 1.4,
@@ -291,8 +299,10 @@ export const COMBAT_CONSTANTS = {
   hearthCrystalNegateChance: 0.15,
   bulletDeathDamage: 999,
   bulletDeathBombImmune: true,
-  enemyBulletLifespanMax: 12.0,
-  bossPhaseRecoveryDuration: 1.2,
+  enemyBulletLifespanMax: 20.0,
+  bossPhaseRecoveryDuration: 1.4,
+  bulletSizeScaleMin: 0.9,
+  bulletSizeScaleMax: 1.25,
 } as const;
 
 export type PlayerEmissionKind =
@@ -524,21 +534,39 @@ export const SPENDABLE_STAT_SPECS: Record<SpendableStatId, StatSpec> = {
   },
 } as const;
 
-/** Cost in SP to upgrade `stat` from `currentLevel` to `currentLevel + 1` (null if maxed). */
+/** Retail integer lookup table for FireRange levels 0..5 */
+export const FIRE_RANGE_BY_LEVEL = [6, 7, 8, 10, 11, 12] as const;
+
+/** Cost in SP to upgrade `stat` from `currentLevel` to `currentLevel + 1` (null if locked or maxed). */
 export function getStatUpgradeCost(stat: SpendableStatId, currentLevel: number): number | null {
   const spec = SPENDABLE_STAT_SPECS[stat];
   if (currentLevel < spec.floorLevel || currentLevel >= spec.maxLevel) return null;
   return spec.costs[currentLevel] ?? null;
 }
 
-/** Interpolated numeric value for `stat` at integer `level` clamped to [floorLevel, maxLevel]. */
+/**
+ * Exact numeric value for `stat` at integer `level`:
+ * - FireRange uses integer lookup [6, 7, 8, 10, 11, 12]
+ * - BulletSpeed, Supershot, and Power*Level return rounded integers (Power* allows 0 before Temple unlock)
+ */
 export function getStatValueAtLevel(stat: SpendableStatId, level: number): number {
   const spec = SPENDABLE_STAT_SPECS[stat];
+  if (stat === 'FireRange') {
+    const idx = Math.max(0, Math.min(FIRE_RANGE_BY_LEVEL.length - 1, Math.floor(level)));
+    return FIRE_RANGE_BY_LEVEL[idx];
+  }
+  if (stat === 'PowerBombLevel' || stat === 'PowerSlowLevel' || stat === 'PowerAllyLevel') {
+    return Math.max(0, Math.min(spec.maxLevel, Math.round(level)));
+  }
   const clamped = Math.max(spec.floorLevel, Math.min(spec.maxLevel, Math.floor(level)));
   const span = spec.maxLevel - spec.floorLevel;
   if (span <= 0) return spec.minValue;
   const t = (clamped - spec.floorLevel) / span;
-  return spec.minValue + (spec.maxValue - spec.minValue) * t;
+  const raw = spec.minValue + (spec.maxValue - spec.minValue) * t;
+  if (stat === 'BulletSpeed' || stat === 'Supershot') {
+    return Math.round(raw);
+  }
+  return raw;
 }
 
 export const SKILL_IDS = ['Boost', 'Dash', 'Supershot', 'Hover'] as const;
@@ -547,17 +575,63 @@ export type SkillId = (typeof SKILL_IDS)[number];
 export const POWER_IDS = ['Bomb', 'Slow', 'Ally'] as const;
 export type PowerId = (typeof POWER_IDS)[number];
 
+export const POWER_CONSTANTS = {
+  powerReloadIntervalMin: 0.35,
+  reloadRateBase: 0.023,
+  reloadRateOvercharge: 0.03,
+  powerUseCost: 1.0,
+  freePowerChance: 0.15,
+  reloadRateMod: {
+    Bomb: 0.58,
+    Slow: 0.38,
+    Ally: 0.25,
+  },
+  bombRadiiByLevel: [7, 9, 11, 13] as readonly [number, number, number, number],
+  bombColliderDuration: 0.5,
+  idolBombStunDuration: 3.0,
+  slowPowerBase: 0.5,
+  slowPowerIdol: 0.25,
+  slowDurationBase: 2.25,
+  slowDurationPerLevel: 2.0,
+  allyAmmoBase: 20,
+  allyAmmoPerLevel: 18,
+  idolSecondAllyDelay: 0.4,
+} as const;
+
+/** Bomb AoE radius for Lv 0..3 -> [7, 9, 11, 13] */
+export function computeBombRadius(level: number): number {
+  const idx = Math.max(0, Math.min(3, Math.round(level)));
+  return POWER_CONSTANTS.bombRadiiByLevel[idx];
+}
+
+/** Slow power duration: 2.25 + 2.0 * level */
+export function computeSlowDuration(level: number): number {
+  const clamped = Math.max(0, Math.min(3, Math.round(level)));
+  return POWER_CONSTANTS.slowDurationBase + POWER_CONSTANTS.slowDurationPerLevel * clamped;
+}
+
+/** Ally drone ammo count: 20 + 18 * level */
+export function computeAllyAmmo(level: number): number {
+  const clamped = Math.max(0, Math.min(3, Math.round(level)));
+  return POWER_CONSTANTS.allyAmmoBase + POWER_CONSTANTS.allyAmmoPerLevel * clamped;
+}
+
 export interface PowerSpec {
   readonly id: PowerId;
   readonly statId: 'PowerBombLevel' | 'PowerSlowLevel' | 'PowerAllyLevel';
   readonly idolModule: 'IdolBomb' | 'IdolSlow' | 'IdolAlly';
-  readonly reloadSecondsByLevel: readonly [number, number, number];
+  readonly reloadRateMod: number;
+  readonly useCost: number;
   readonly energyCost: number;
-  readonly radiusByLevel?: readonly [number, number, number];
-  readonly damageByLevel?: readonly [number, number, number];
-  readonly durationByLevel?: readonly [number, number, number];
-  readonly slowTimeScale?: number;
-  readonly allyCountByLevel?: readonly [number, number, number];
+  readonly radiusByLevel?: readonly [number, number, number, number];
+  readonly bombColliderDuration?: number;
+  readonly idolBombStunDuration?: number;
+  readonly damageByLevel?: readonly [number, number, number, number];
+  readonly slowPowerBase?: number;
+  readonly slowPowerIdol?: number;
+  readonly durationByLevel?: readonly [number, number, number, number];
+  readonly ammoByLevel?: readonly [number, number, number, number];
+  readonly idolSecondAllyDelay?: number;
 }
 
 export const POWER_SPECS: Record<PowerId, PowerSpec> = {
@@ -565,28 +639,34 @@ export const POWER_SPECS: Record<PowerId, PowerSpec> = {
     id: 'Bomb',
     statId: 'PowerBombLevel',
     idolModule: 'IdolBomb',
-    reloadSecondsByLevel: [14, 12, 10],
+    reloadRateMod: POWER_CONSTANTS.reloadRateMod.Bomb,
+    useCost: POWER_CONSTANTS.powerUseCost,
     energyCost: 0,
-    radiusByLevel: [6.5, 8.5, 11.0],
-    damageByLevel: [24, 42, 68],
+    radiusByLevel: POWER_CONSTANTS.bombRadiiByLevel,
+    bombColliderDuration: POWER_CONSTANTS.bombColliderDuration,
+    idolBombStunDuration: POWER_CONSTANTS.idolBombStunDuration,
+    damageByLevel: [18, 28, 44, 68],
   },
   Slow: {
     id: 'Slow',
     statId: 'PowerSlowLevel',
     idolModule: 'IdolSlow',
-    reloadSecondsByLevel: [15, 13, 11],
+    reloadRateMod: POWER_CONSTANTS.reloadRateMod.Slow,
+    useCost: POWER_CONSTANTS.powerUseCost,
     energyCost: 0,
-    durationByLevel: [4.0, 5.5, 7.5],
-    slowTimeScale: 0.35,
+    slowPowerBase: POWER_CONSTANTS.slowPowerBase,
+    slowPowerIdol: POWER_CONSTANTS.slowPowerIdol,
+    durationByLevel: [2.25, 4.25, 6.25, 8.25],
   },
   Ally: {
     id: 'Ally',
     statId: 'PowerAllyLevel',
     idolModule: 'IdolAlly',
-    reloadSecondsByLevel: [16, 14, 12],
+    reloadRateMod: POWER_CONSTANTS.reloadRateMod.Ally,
+    useCost: POWER_CONSTANTS.powerUseCost,
     energyCost: 0,
-    durationByLevel: [12.0, 15.0, 18.0],
-    allyCountByLevel: [1, 2, 3],
+    ammoByLevel: [20, 38, 56, 74],
+    idolSecondAllyDelay: POWER_CONSTANTS.idolSecondAllyDelay,
   },
 } as const;
 
@@ -624,7 +704,10 @@ export interface DifficultyModifiers {
   readonly label: string;
   readonly enemyHpMultiplier: number;
   readonly enemyBulletSpeedMultiplier: number;
+  readonly enemyPatternSpeedMultiplier: number;
+  /** Alias of enemyPatternSpeedMultiplier */
   readonly enemyFireRateMultiplier: number;
+  readonly enemyMovingSpeedMultiplier: number;
   readonly playerDamageMultiplier: number;
   readonly enemyAnticipationFactor: number;
 }
@@ -634,8 +717,10 @@ export const DIFFICULTY_MODIFIERS: Record<DifficultyId, DifficultyModifiers> = {
     id: 'Explorer',
     label: 'Explorer',
     enemyHpMultiplier: 0.75,
-    enemyBulletSpeedMultiplier: 0.8,
-    enemyFireRateMultiplier: 0.8,
+    enemyBulletSpeedMultiplier: 0.7,
+    enemyPatternSpeedMultiplier: 0.7,
+    enemyFireRateMultiplier: 0.7,
+    enemyMovingSpeedMultiplier: 0.8,
     playerDamageMultiplier: 0.5,
     enemyAnticipationFactor: 0.4,
   },
@@ -644,7 +729,9 @@ export const DIFFICULTY_MODIFIERS: Record<DifficultyId, DifficultyModifiers> = {
     label: 'Original',
     enemyHpMultiplier: 1.0,
     enemyBulletSpeedMultiplier: 1.0,
+    enemyPatternSpeedMultiplier: 1.0,
     enemyFireRateMultiplier: 1.0,
+    enemyMovingSpeedMultiplier: 1.0,
     playerDamageMultiplier: 1.0,
     enemyAnticipationFactor: 0.75,
   },
@@ -652,8 +739,10 @@ export const DIFFICULTY_MODIFIERS: Record<DifficultyId, DifficultyModifiers> = {
     id: 'Advanced',
     label: 'Advanced',
     enemyHpMultiplier: 1.3,
-    enemyBulletSpeedMultiplier: 1.15,
+    enemyBulletSpeedMultiplier: 1.4,
+    enemyPatternSpeedMultiplier: 1.2,
     enemyFireRateMultiplier: 1.2,
+    enemyMovingSpeedMultiplier: 1.2,
     playerDamageMultiplier: 1.0,
     enemyAnticipationFactor: 1.0,
   },
@@ -701,26 +790,26 @@ export function computeEnemyRuntimeHp(
   return Math.max(1, Math.round(raw));
 }
 
-/** All 20 active enemy combat families */
+/** All 20 active retail enemy combat families */
 export const ACTIVE_ENEMY_FAMILY_IDS = [
-  'Bouncer',
+  'Shooter',
   'Creeper',
+  'Fighter',
+  'Doubler',
+  'Stroller',
+  'Piercer',
+  'Spitter',
+  'Blober',
+  'Busher',
+  'Squider',
+  'Jarrer',
   'Crosser',
   'Dodger',
-  'Doubler',
-  'Fighter',
-  'Fisher',
-  'Piercer',
-  'Shielder',
-  'Shooter',
   'Sneaker',
-  'Spitter',
-  'Squider',
-  'Stroller',
-  'Sniper',
-  'Busher',
+  'Slider',
   'Frogger',
-  'Blober',
+  'Bouncer',
+  'Fisher',
   'Junker',
   'Timber',
 ] as const;
@@ -1014,41 +1103,41 @@ export const WATER_REFLECTION_COLORS: Record<WaterTypeId, WaterReflectionColorSp
     id: 'Normal',
     baseColor: '#3ba9d6',
     deepColor: '#2177a8',
-    reflectionColor: '#69d4f2',
+    reflectionColor: '#1baa99',
     foamColor: '#dff8ff',
-    reflectionAlpha: 0.42,
+    reflectionAlpha: 0.502,
   },
   Blue: {
     id: 'Blue',
     baseColor: '#246eb9',
     deepColor: '#16457d',
-    reflectionColor: '#4ea6ec',
+    reflectionColor: '#008970',
     foamColor: '#c9e8ff',
-    reflectionAlpha: 0.46,
+    reflectionAlpha: 0.502,
   },
   Soiled: {
     id: 'Soiled',
     baseColor: '#4f7a52',
     deepColor: '#314f35',
-    reflectionColor: '#7ca66c',
+    reflectionColor: '#60844e',
     foamColor: '#c7ddb8',
-    reflectionAlpha: 0.36,
+    reflectionAlpha: 0.502,
   },
   Dungeon: {
     id: 'Dungeon',
     baseColor: '#2f355c',
     deepColor: '#1b1f3a',
-    reflectionColor: '#5a6399',
+    reflectionColor: '#5e4d9c',
     foamColor: '#a6b0e0',
-    reflectionAlpha: 0.4,
+    reflectionAlpha: 0.502,
   },
   Gold: {
     id: 'Gold',
     baseColor: '#c99636',
     deepColor: '#8c611b',
-    reflectionColor: '#f4cf6b',
+    reflectionColor: '#e0b04a',
     foamColor: '#fff0bd',
-    reflectionAlpha: 0.48,
+    reflectionAlpha: 0.502,
   },
 } as const;
 
@@ -1109,19 +1198,37 @@ export const CAMERA_JUICE_CONSTANTS = {
   orthoDefault: 10.5,
   orthoMax: 13.5,
   offsetForwards: 2.4,
-  smoothDampTimeFollow: 0.14,
-  smoothDampTimeForwards: 0.22,
-  smoothDampTimeZoom: 0.35,
-  zoomPunchCrit: -0.45,
-  zoomPunchBossPhase: -0.85,
-  zoomPunchBomb: 0.6,
-  hitstopCritSeconds: 0.03,
-  hitstopPlayerHitSeconds: 0.06,
-  hitstopBossKillSeconds: 0.12,
-  shadowOffsetX: 0.18,
-  shadowOffsetY: -0.26,
-  slowMotionBloom: 1.45,
-  slowMotionSaturation: 0.45,
+  smoothFollow: 0.1,
+  smoothForwards: 2.0,
+  smoothZoom: 1.8,
+  velOnTime: 0.5,
+  smoothDampTimeFollow: 0.1,
+  smoothDampTimeForwards: 2.0,
+  smoothDampTimeZoom: 1.8,
+  velocityOnTimeInfluence: 0.5,
+  zoomPunches: {
+    Bomb: { deltaOrtho: 1.5, duration: 0.6 },
+    Dash: { deltaOrtho: -0.15, duration: 0.4 },
+    Slow: { deltaOrtho: -2.0, duration: 10.05 },
+    Supershot: { deltaOrtho: -0.1, duration: 0.065 },
+    PreventDeath: { deltaOrtho: -3.0, duration: 1.0 },
+  },
+  shipShadowOffset: { x: 0.08, y: -0.15 },
+  shadowOffsetX: 0.08,
+  shadowOffsetY: -0.15,
+  bulletShadowOffset: { x: 0.1, y: -0.1 },
+  bulletShadowColor: '#1c0b09',
+  bulletShadowAlpha: 0.718,
+  tileShadowColor: '#651a0c',
+  tileShadowAlpha: 0.1,
+  tileDungeonShadowColor: '#1f0619',
+  tileDungeonShadowAlpha: 0.14,
+  hitstopScale: 0.05,
+  hitstopDuration: 0.5,
+  enemyShake: { strength: 0.2, duration: 0.5, vibrato: 10 },
+  playerShake: { strength: 0.5, duration: 0.45, vibrato: 25 },
+  slowMotionBloom: 1.0,
+  slowMotionSaturation: -15.0,
 } as const;
 
 // ============================================================================
@@ -1313,6 +1420,7 @@ export interface InputFrame {
   powerBombPressed: boolean;
   powerSlowPressed: boolean;
   powerAllyPressed: boolean;
+  teleportHold: boolean;
   interactPressed: boolean;
   pausePressed: boolean;
   mapPressed: boolean;
@@ -1557,12 +1665,16 @@ export interface PlayerSimState {
   xpTotal: number;
   level: number;
   statsPoints: number;
-  bulletNumberLevel: number; // 1..5 (mainGun[0..4])
+  /** 0 before Cave weapon pickup; 1..5 maps to mainGun[0..4] */
+  bulletNumberLevel: number;
   statsLevels: Record<SpendableStatId, number>;
   skills: Record<SkillId, boolean>;
+  powersUnlocked: Record<PowerId, boolean>;
   modulesOwned: Record<ModuleId, boolean>;
   modulesEquipped: Record<ModuleId, boolean>;
   powerCharge: Record<PowerId, number>; // 0..1
+  powerReloadCooldown: number;
+  teleportHoldTimer: number;
   slowMoTimer: number;
   superCrystals: number;
   scarabs: number;
@@ -1685,6 +1797,30 @@ export interface NpcEntity {
   wobblePhase: number;
 }
 
+export interface DestructibleEntity {
+  id: string;
+  kind: 'crystal' | 'rock' | 'jar' | 'coconut' | 'bush' | 'crystal_wall';
+  pos: Vec2;
+  radius: number;
+  hp: number;
+  maxHp: number;
+  destroyed: boolean;
+  hitFlashTimer: number;
+  dropKind?: PickupKind;
+}
+
+export interface ActiveBombEntity {
+  id: number;
+  pos: Vec2;
+  radius: number;
+  maxRadius: number;
+  elapsed: number;
+  duration: number;
+  damage: number;
+  stunDuration: number;
+  hitEnemyIds: string[];
+}
+
 export interface RaceRuntimeState {
   active: boolean;
   raceId: string | null;
@@ -1759,6 +1895,9 @@ export interface SimState {
   allies: AllyDroneEntity[];
   pickups: PickupDropEntity[];
   npcs: NpcEntity[];
+  destructibles: DestructibleEntity[];
+  activeBombs: ActiveBombEntity[];
+  events: SimEvent[];
   camera: CameraRuntimeState;
   race: RaceRuntimeState;
   arena: ArenaRuntimeState;
@@ -1808,10 +1947,19 @@ export interface RenderSnapshot {
 
 export type RenderFpsCap = 30 | 60 | 120 | 'uncapped';
 export type RenderInterpolationMode = 'interpolated' | 'classic_50hz_snap';
+export type ArtPackMode = 'builtin' | 'custom';
+export type ColorBlindMode =
+  | 'none'
+  | 'protanopia'
+  | 'deuteranopia'
+  | 'tritanopia'
+  | 'high_contrast';
 
 export interface RenderSettings {
   fpsCap: RenderFpsCap;
   interpolationMode: RenderInterpolationMode;
+  artPackMode: ArtPackMode;
+  colorBlindMode: ColorBlindMode;
   screenShake: number; // 0..1
   screenFlash: boolean;
   lensDistortion: boolean;
@@ -1830,6 +1978,7 @@ export interface GameOptions {
   gameSpeed: number; // 0.5..1.0 accessibility speed multiplier
   invincibility: boolean;
   infiniteEnergy: boolean;
+  keybinds: Record<string, string>;
   render: RenderSettings;
 }
 
@@ -1842,6 +1991,7 @@ export interface PlayerSaveState {
   bulletNumberLevel: number;
   statsLevels: Record<SpendableStatId, number>;
   skills: Record<SkillId, boolean>;
+  powersUnlocked: Record<PowerId, boolean>;
   modulesOwned: Record<ModuleId, boolean>;
   modulesEquipped: Record<ModuleId, boolean>;
   superCrystals: number;
@@ -2008,7 +2158,9 @@ export interface OracleReport {
 
 export interface DebugBridge {
   readonly version: string;
+  readonly simHz: number;
   getState(): Readonly<SimState>;
+  getStateHash(): string;
   getOptions(): Readonly<GameOptions>;
   getInputDevice(): InputDeviceKind;
   getTouchOverlayState(): TouchOverlayState;
@@ -2022,6 +2174,8 @@ export interface DebugBridge {
   grantCurrency(currency: 'SuperCrystal' | 'Scarab', amount: number): void;
   setPlayerHpQuarters(quarters: number): void;
   setRenderSettings(patch: Partial<RenderSettings>): void;
+  setArtPackMode(mode: ArtPackMode): void;
+  triggerSyntheticTouch(): void;
   startRace(raceId: string): void;
   startArenaStage(stageIndex: number): void;
   saveNow(): void;
@@ -2065,6 +2219,7 @@ export function createNeutralInputFrame(
     powerBombPressed: false,
     powerSlowPressed: false,
     powerAllyPressed: false,
+    teleportHold: false,
     interactPressed: false,
     pausePressed: false,
     mapPressed: false,
@@ -2077,8 +2232,10 @@ export function createNeutralInputFrame(
 
 export function createDefaultRenderSettings(): RenderSettings {
   return {
-    fpsCap: 60,
+    fpsCap: 120,
     interpolationMode: 'interpolated',
+    artPackMode: 'builtin',
+    colorBlindMode: 'none',
     screenShake: 1.0,
     screenFlash: true,
     lensDistortion: false,
@@ -2088,6 +2245,25 @@ export function createDefaultRenderSettings(): RenderSettings {
     showFpsOverlay: false,
   };
 }
+
+export const DEFAULT_KEYBINDS: Record<string, string> = {
+  moveUp: 'KeyW',
+  moveDown: 'KeyS',
+  moveLeft: 'KeyA',
+  moveRight: 'KeyD',
+  fire: 'Mouse0',
+  supershot: 'Mouse2',
+  dashBoost: 'Space',
+  slowMove: 'ShiftLeft',
+  powerBomb: 'Digit1',
+  powerSlow: 'Digit2',
+  powerAlly: 'Digit3',
+  teleport: 'KeyT',
+  interact: 'KeyE',
+  map: 'KeyM',
+  upgrades: 'Tab',
+  pause: 'Escape',
+};
 
 export function createDefaultGameOptions(): GameOptions {
   return {
@@ -2099,10 +2275,12 @@ export function createDefaultGameOptions(): GameOptions {
     gameSpeed: 1.0,
     invincibility: false,
     infiniteEnergy: false,
+    keybinds: { ...DEFAULT_KEYBINDS },
     render: createDefaultRenderSettings(),
   };
 }
 
+/** Starting spendable stat levels (Power* start at 0 until Temple unlocks Lv1, at which point floor is 1). */
 export function createDefaultSpendableStats(): Record<SpendableStatId, number> {
   return {
     BulletDamage: 0,
@@ -2113,9 +2291,9 @@ export function createDefaultSpendableStats(): Record<SpendableStatId, number> {
     BoostSpeed: 0,
     BulletSpeed: 0,
     CriticChance: 0,
-    PowerBombLevel: 1,
-    PowerSlowLevel: 1,
-    PowerAllyLevel: 1,
+    PowerBombLevel: 0,
+    PowerSlowLevel: 0,
+    PowerAllyLevel: 0,
   };
 }
 
@@ -2147,9 +2325,10 @@ export function createEmptySaveSlot(
       xpTotal: 0,
       level: 1,
       statsPoints: 0,
-      bulletNumberLevel: 1,
+      bulletNumberLevel: 0,
       statsLevels: createDefaultSpendableStats(),
       skills: createEmptyRecord(SKILL_IDS, false),
+      powersUnlocked: createEmptyRecord(POWER_IDS, false),
       modulesOwned: createEmptyRecord(MODULE_IDS, false),
       modulesEquipped: createEmptyRecord(MODULE_IDS, false),
       superCrystals: 0,
@@ -2160,14 +2339,14 @@ export function createEmptySaveSlot(
       crystalBossKeys: 0,
     },
     world: {
-      currentScene: 'Overworld',
-      currentCheckpoint: 'cp_overworld_town',
+      currentScene: 'Cave',
+      currentCheckpoint: 'CaveCheckpoint0',
       collectedWorldPickups: {},
       purchasedShopItems: {},
       defeatedBosses: {},
       freedNpcs: createEmptyRecord(NPC_IDS, false),
       unlockedRegions,
-      discoveredCheckpoints: { cp_overworld_town: true },
+      discoveredCheckpoints: { CaveCheckpoint0: true },
       openedDoors: {},
       completedRaces: {},
       arenaStageCleared: Array.from({ length: ARENA_STAGE_COUNT }, () => false),
