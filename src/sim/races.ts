@@ -11,6 +11,7 @@ import {
   getRaceDef,
   isRaceBonusTorchCheckpoint,
 } from '../data/races';
+import { clearPendingAllySpawns } from './powers';
 import { checkAchievements, grantPickupReward } from './progression';
 
 /**
@@ -25,6 +26,16 @@ export function startRace(
 ): boolean {
   const course = getRaceDef(raceId);
   if (!course) return false;
+
+  // Mutually exclude any active CaveArena encounter & clear transient combat entities
+  state.arena.active = false;
+  state.arena.tookDamageThisStage = false;
+  state.enemies = [];
+  state.activeBoss = null;
+  state.bullets = [];
+  state.allies = [];
+  state.activeBombs = [];
+  clearPendingAllySpawns(state);
 
   state.race.active = true;
   state.race.raceId = course.id;

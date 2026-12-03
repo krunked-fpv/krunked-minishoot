@@ -8,6 +8,7 @@ import { getBiomeProfile } from '../data/biomes';
 import { UI_STRINGS } from '../data/localization';
 import { spawnBossIntoState } from './bosses';
 import { spawnEncounterWave } from './encounters';
+import { clearPendingAllySpawns } from './powers';
 import { checkAchievements, grantPickupReward } from './progression';
 
 function spawnArenaWave(
@@ -41,10 +42,17 @@ export function startArenaStage(
   const stage = getArenaStage(stageIndex);
   if (!stage) return false;
 
-  // Clear previous entities cleanly
+  // Mutually exclude any active Race & clear previous transient entities cleanly
+  state.race.active = false;
+  state.race.raceId = null;
+  state.race.timeRemaining = 0;
+  state.race.nextCheckpointIndex = 0;
   state.enemies = [];
   state.bullets = [];
   state.activeBoss = null;
+  state.allies = [];
+  state.activeBombs = [];
+  clearPendingAllySpawns(state);
 
   state.arena.active = true;
   state.arena.stageIndex = stageIndex;

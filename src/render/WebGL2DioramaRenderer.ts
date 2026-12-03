@@ -557,6 +557,13 @@ export class WebGL2DioramaRenderer {
 
     const biomeProfile: BiomePostFxProfile = sceneCtx?.biomeProfile ?? DEFAULT_FALLBACK_BIOME_PROFILE;
     const scene: WorldSceneDef | null = sceneCtx?.scene ?? null;
+    const activeRaceCourse =
+      state.race.active &&
+      sceneCtx?.activeRaceCourse &&
+      sceneCtx.activeRaceCourse.sceneId === state.sceneId
+        ? sceneCtx.activeRaceCourse
+        : null;
+    const activeRaceBonusTorches = sceneCtx?.activeRaceBonusTorchIndices;
     const waterSpec = WATER_REFLECTION_COLORS[biomeProfile.waterType] ?? WATER_REFLECTION_COLORS.Normal;
 
     // Decoupled frame pacing interpolation
@@ -1031,6 +1038,160 @@ export class WebGL2DioramaRenderer {
           1,
           0,
         );
+      }
+    }
+
+    // Active Race Checkpoints (cleared floor rings, upcoming preview ring, active glowing gate & +1.8s bonus torches)
+    if (activeRaceCourse) {
+      const raceRingReg = this.getFxRegion('_fx_ring');
+      const nextIdx = state.race.nextCheckpointIndex;
+      const racePulse = 1.0 + Math.sin(this.animTime * 6.5) * 0.055;
+      for (let i = 0; i < activeRaceCourse.checkpoints.length; i++) {
+        const cp = activeRaceCourse.checkpoints[i];
+        const diam = cp.radius * 2.0;
+        if (!this.isVisible(cp.pos.x, cp.pos.y, diam + 2.5, diam + 2.5)) continue;
+
+        const isCleared = cp.index < nextIdx;
+        const isActive = cp.index === nextIdx;
+        const isUpcoming = cp.index === nextIdx + 1;
+        const isBonusTorch = Boolean(
+          activeRaceBonusTorches && activeRaceBonusTorches.includes(cp.index),
+        );
+
+        if (isCleared) {
+          this.spriteBatch.drawRegion(
+            raceRingReg,
+            cp.pos.x,
+            cp.pos.y,
+            diam * 0.88,
+            diam * 0.88,
+            0,
+            0.42,
+            0.84,
+            0.78,
+            0.22,
+            0,
+            1,
+          );
+          continue;
+        }
+
+        if (isUpcoming) {
+          const ur = isBonusTorch ? 1.0 : 0.48;
+          const ug = isBonusTorch ? 0.82 : 0.9;
+          const ub = isBonusTorch ? 0.36 : 1.0;
+          this.spriteBatch.drawRegion(
+            raceRingReg,
+            cp.pos.x,
+            cp.pos.y,
+            diam * 0.98,
+            diam * 0.98,
+            this.animTime * 0.45,
+            ur,
+            ug,
+            ub,
+            0.46,
+            0,
+            1,
+          );
+          const previewGateW = cp.radius * 1.25;
+          this.drawSpriteKeyOrFallback(
+            'prop_race_gate',
+            '_fx_ring',
+            cp.pos.x,
+            cp.pos.y,
+            previewGateW,
+            previewGateW / 1.235,
+            0,
+            1,
+            1,
+            1,
+            0.44,
+            0,
+          );
+          continue;
+        }
+
+        if (isActive) {
+          // Soft shadow & crisp dark contrast ring so gate pops on every biome palette
+          this.spriteBatch.drawRegion(
+            shadowReg,
+            cp.pos.x + 0.14,
+            cp.pos.y - 0.24,
+            diam * 1.08,
+            diam * 0.78,
+            0,
+            0.12,
+            0.05,
+            0.04,
+            0.24,
+            0,
+            1,
+          );
+          this.spriteBatch.drawRegion(
+            raceRingReg,
+            cp.pos.x,
+            cp.pos.y,
+            diam * 1.08 * racePulse,
+            diam * 1.08 * racePulse,
+            0,
+            outlineRgb.r,
+            outlineRgb.g,
+            outlineRgb.b,
+            0.52,
+            0,
+            1,
+          );
+          // Hand-painted Race archway gate
+          const gateW = cp.radius * 1.48 * racePulse;
+          this.drawSpriteKeyOrFallback(
+            'prop_race_gate',
+            '_fx_ring',
+            cp.pos.x,
+            cp.pos.y,
+            gateW,
+            gateW / 1.235,
+            0,
+            1,
+            1,
+            1,
+            0.96,
+            0,
+          );
+          // Flanking +1.8s bonus torch braziers on highlighted torch gates
+          if (isBonusTorch) {
+            const torchOffset = cp.radius * 0.92;
+            const torchBob = Math.sin(this.animTime * 9.0) * 0.05;
+            this.drawSpriteKeyOrFallback(
+              'prop_race_torch',
+              '_fx_glow',
+              cp.pos.x - torchOffset,
+              cp.pos.y + 0.15 + torchBob,
+              0.96,
+              1.36,
+              0,
+              1,
+              1,
+              1,
+              0.98,
+              0,
+            );
+            this.drawSpriteKeyOrFallback(
+              'prop_race_torch',
+              '_fx_glow',
+              cp.pos.x + torchOffset,
+              cp.pos.y + 0.15 - torchBob,
+              0.96,
+              1.36,
+              0,
+              1,
+              1,
+              1,
+              0.98,
+              0,
+            );
+          }
+        }
       }
     }
 
@@ -1794,6 +1955,144 @@ export class WebGL2DioramaRenderer {
       this.spriteBatch.drawRegion(ringReg, bomb.pos.x, bomb.pos.y, diam * 0.72, diam * 0.72, -this.animTime * 3.0, 1.0, 0.9, 0.52, fade * 0.65, 0, 1);
     }
 
+    // Active Race Glowing Checkpoint Rings + Directional Golden Guidance Chevron
+    if (activeRaceCourse) {
+      const nextIdx = state.race.nextCheckpointIndex;
+      const racePulse = 1.0 + Math.sin(this.animTime * 6.5) * 0.055;
+      const activeCp = activeRaceCourse.checkpoints[nextIdx];
+      const upcomingCp = activeRaceCourse.checkpoints[nextIdx + 1];
+
+      if (upcomingCp && this.isVisible(upcomingCp.pos.x, upcomingCp.pos.y, upcomingCp.radius * 2.5, upcomingCp.radius * 2.5)) {
+        const uDiam = upcomingCp.radius * 2.0;
+        const uBonus = Boolean(activeRaceBonusTorches && activeRaceBonusTorches.includes(upcomingCp.index));
+        this.spriteBatch.drawRegion(
+          ringReg,
+          upcomingCp.pos.x,
+          upcomingCp.pos.y,
+          uDiam * 0.96,
+          uDiam * 0.96,
+          this.animTime * 0.5,
+          uBonus ? 1.0 : 0.44,
+          uBonus ? 0.8 : 0.92,
+          uBonus ? 0.3 : 1.0,
+          0.36,
+          0,
+          1,
+        );
+      }
+
+      if (activeCp) {
+        const isBonus = Boolean(activeRaceBonusTorches && activeRaceBonusTorches.includes(activeCp.index));
+        const aDiam = activeCp.radius * 2.0;
+        const rMain = isBonus ? 1.0 : 0.42;
+        const gMain = isBonus ? 0.76 : 0.96;
+        const bMain = isBonus ? 0.24 : 1.0;
+
+        if (this.isVisible(activeCp.pos.x, activeCp.pos.y, aDiam * 1.6, aDiam * 1.6)) {
+          // Luminous radiant field + double counter-rotating glowing rings
+          this.spriteBatch.drawRegion(
+            glowReg,
+            activeCp.pos.x,
+            activeCp.pos.y,
+            aDiam * 1.28 * racePulse,
+            aDiam * 1.28 * racePulse,
+            0,
+            rMain,
+            gMain,
+            bMain,
+            0.42,
+            0,
+            1,
+          );
+          this.spriteBatch.drawRegion(
+            ringReg,
+            activeCp.pos.x,
+            activeCp.pos.y,
+            aDiam * 1.04 * racePulse,
+            aDiam * 1.04 * racePulse,
+            this.animTime * 1.15,
+            rMain,
+            gMain,
+            bMain,
+            0.96,
+            0,
+            1,
+          );
+          this.spriteBatch.drawRegion(
+            ringReg,
+            activeCp.pos.x,
+            activeCp.pos.y,
+            aDiam * 0.76 / racePulse,
+            aDiam * 0.76 / racePulse,
+            -this.animTime * 1.65,
+            1.0,
+            0.9,
+            0.46,
+            0.85,
+            0,
+            1,
+          );
+          if (isBonus) {
+            const torchOffset = activeCp.radius * 0.92;
+            const flamePulse = 1.0 + Math.sin(this.animTime * 12.0) * 0.14;
+            this.spriteBatch.drawRegion(glowReg, activeCp.pos.x - torchOffset, activeCp.pos.y + 0.42, 1.55 * flamePulse, 1.55 * flamePulse, 0, 1.0, 0.68, 0.22, 0.78, 0, 1);
+            this.spriteBatch.drawRegion(glowReg, activeCp.pos.x + torchOffset, activeCp.pos.y + 0.42, 1.55 * flamePulse, 1.55 * flamePulse, 0, 1.0, 0.68, 0.22, 0.78, 0, 1);
+          }
+        }
+
+        // Directional golden chevron orbiting the player toward the active ring
+        const dx = activeCp.pos.x - px;
+        const dy = activeCp.pos.y - py;
+        const dist = Math.hypot(dx, dy);
+        if (dist > activeCp.radius * 0.85) {
+          const ux = dx / dist;
+          const uy = dy / dist;
+          const dirAngle = Math.atan2(dy, dx);
+          const orbitR = 2.05 + Math.sin(this.animTime * 7.5) * 0.14;
+          const cx = px + ux * orbitR;
+          const cy = py + uy * orbitR;
+          const perpX = -uy;
+          const perpY = ux;
+          const wingBack = 0.22;
+          const wingSpread = 0.24;
+          const cr = 1.0;
+          const cg = isBonus ? 0.76 : 0.9;
+          const cb = isBonus ? 0.24 : 0.36;
+
+          this.spriteBatch.drawRegion(glowReg, cx, cy, 1.35, 1.35, 0, cr, cg, cb, 0.44, 0, 1);
+          this.spriteBatch.drawRegion(sparkReg, cx + ux * 0.12, cy + uy * 0.12, 0.72, 0.32, dirAngle, 1.0, 0.96, 0.72, 0.96, 0, 1);
+          this.spriteBatch.drawRegion(
+            sparkReg,
+            cx - ux * wingBack + perpX * wingSpread,
+            cy - uy * wingBack + perpY * wingSpread,
+            0.58,
+            0.22,
+            dirAngle - 0.56,
+            cr,
+            cg,
+            cb,
+            0.94,
+            0,
+            1,
+          );
+          this.spriteBatch.drawRegion(
+            sparkReg,
+            cx - ux * wingBack - perpX * wingSpread,
+            cy - uy * wingBack - perpY * wingSpread,
+            0.58,
+            0.22,
+            dirAngle + 0.56,
+            cr,
+            cg,
+            cb,
+            0.94,
+            0,
+            1,
+          );
+        }
+      }
+    }
+
     // Additive glowing particles (sparks, stars, rings, SpiritDash trails)
     for (let i = 0; i < MAX_PARTICLES; i++) {
       const p = particles.particles[i];
@@ -1929,6 +2228,35 @@ export class WebGL2DioramaRenderer {
         }
       }
 
+      // Active Race checkpoint rings & directional chevron emissive bloom
+      if (activeRaceCourse) {
+        const nextIdx = state.race.nextCheckpointIndex;
+        const racePulse = 1.0 + Math.sin(this.animTime * 6.5) * 0.055;
+        const activeCp = activeRaceCourse.checkpoints[nextIdx];
+        const upcomingCp = activeRaceCourse.checkpoints[nextIdx + 1];
+        if (activeCp) {
+          const isBonus = Boolean(activeRaceBonusTorches && activeRaceBonusTorches.includes(activeCp.index));
+          const aDiam = activeCp.radius * 2.0;
+          const rMain = isBonus ? 1.0 : 0.42;
+          const gMain = isBonus ? 0.76 : 0.96;
+          const bMain = isBonus ? 0.24 : 1.0;
+          if (this.isVisible(activeCp.pos.x, activeCp.pos.y, aDiam * 1.6, aDiam * 1.6)) {
+            this.spriteBatch.drawRegion(ringReg, activeCp.pos.x, activeCp.pos.y, aDiam * 1.08 * racePulse, aDiam * 1.08 * racePulse, this.animTime * 1.15, rMain, gMain, bMain, 0.9, 0, 1);
+            this.spriteBatch.drawRegion(glowReg, activeCp.pos.x, activeCp.pos.y, aDiam * 1.45, aDiam * 1.45, 0, rMain, gMain, bMain, 0.58, 0, 1);
+          }
+          const dx = activeCp.pos.x - px;
+          const dy = activeCp.pos.y - py;
+          const dist = Math.hypot(dx, dy);
+          if (dist > activeCp.radius * 0.85) {
+            const orbitR = 2.05 + Math.sin(this.animTime * 7.5) * 0.14;
+            this.spriteBatch.drawRegion(glowReg, px + (dx / dist) * orbitR, py + (dy / dist) * orbitR, 1.45, 1.45, 0, 1.0, 0.88, 0.36, 0.65, 0, 1);
+          }
+        }
+        if (upcomingCp && this.isVisible(upcomingCp.pos.x, upcomingCp.pos.y, upcomingCp.radius * 2.5, upcomingCp.radius * 2.5)) {
+          this.spriteBatch.drawRegion(ringReg, upcomingCp.pos.x, upcomingCp.pos.y, upcomingCp.radius * 1.92, upcomingCp.radius * 1.92, this.animTime * 0.5, 0.48, 0.9, 1.0, 0.34, 0, 1);
+        }
+      }
+
       // Emissive particles
       for (let i = 0; i < MAX_PARTICLES; i++) {
         const p = particles.particles[i];
@@ -2034,6 +2362,38 @@ export class WebGL2DioramaRenderer {
           if (this.isVisible(sp.x, sp.y, 7, 7)) {
             this.lightBatch.addLight(sp.x, sp.y, 6.2, 0.68, 0.56, 1.0, 0.55 + darkBoost * 0.55, 2.0);
           }
+        }
+      }
+
+      // Active Race checkpoint radial lighting
+      if (activeRaceCourse) {
+        const nextIdx = state.race.nextCheckpointIndex;
+        const activeCp = activeRaceCourse.checkpoints[nextIdx];
+        const upcomingCp = activeRaceCourse.checkpoints[nextIdx + 1];
+        if (activeCp && this.isVisible(activeCp.pos.x, activeCp.pos.y, activeCp.radius * 3.5, activeCp.radius * 3.5)) {
+          const isBonus = Boolean(activeRaceBonusTorches && activeRaceBonusTorches.includes(activeCp.index));
+          this.lightBatch.addLight(
+            activeCp.pos.x,
+            activeCp.pos.y,
+            activeCp.radius * 3.2,
+            isBonus ? 1.0 : 0.42,
+            isBonus ? 0.74 : 0.95,
+            isBonus ? 0.26 : 1.0,
+            0.62 + darkBoost * 0.55,
+            1.85,
+          );
+        }
+        if (upcomingCp && this.isVisible(upcomingCp.pos.x, upcomingCp.pos.y, upcomingCp.radius * 2.5, upcomingCp.radius * 2.5)) {
+          this.lightBatch.addLight(
+            upcomingCp.pos.x,
+            upcomingCp.pos.y,
+            upcomingCp.radius * 2.1,
+            0.46,
+            0.88,
+            1.0,
+            0.28 + darkBoost * 0.35,
+            2.1,
+          );
         }
       }
 

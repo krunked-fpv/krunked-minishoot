@@ -81,8 +81,8 @@ const DEFAULT_CRYSTAL_DROP_CHANCE = 0.25;
 const DROP_MAGNET_RADIUS = 4.5;
 const DROP_COLLECT_RADIUS = 0.78;
 const DROP_MAX_AGE = 25.0;
-const BIG_ENEMY_ACHIEVEMENT_COUNT = 10;
-const COCONUT_ACHIEVEMENT_COUNT = 10;
+const BIG_ENEMY_ACHIEVEMENT_COUNT = 25;
+const COCONUT_ACHIEVEMENT_COUNT = 20;
 
 /**
  * Compute exact player damage in quarter-hearts for an enemy projectile.

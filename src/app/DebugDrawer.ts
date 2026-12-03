@@ -215,7 +215,7 @@ export class DebugDrawer {
     const biomeWarps: Array<{ label: string; pos: Vec2 }> = [
       { label: 'Town', pos: { x: 0, y: -10 } },
       { label: 'Forest', pos: { x: -158, y: 22 } },
-      { label: 'Desert', pos: { x: 158, y: 20 } },
+      { label: 'Desert', pos: { x: 118, y: 24 } },
       { label: 'Beach', pos: { x: 122, y: -124 } },
       { label: 'Swamp', pos: { x: -172, y: -138 } },
       { label: 'SunkenCity', pos: { x: -164, y: 152 } },

@@ -544,6 +544,82 @@ export class Canvas2DFallbackRenderer {
       }
     }
 
+    // Active Race Checkpoint Rings (Canvas2D fallback — zero per-frame gradients!)
+    const activeRaceCourse =
+      state.race.active &&
+      sceneCtx?.activeRaceCourse &&
+      sceneCtx.activeRaceCourse.sceneId === state.sceneId
+        ? sceneCtx.activeRaceCourse
+        : null;
+    const activeRaceBonusTorches = sceneCtx?.activeRaceBonusTorchIndices;
+    if (activeRaceCourse) {
+      const nextIdx = state.race.nextCheckpointIndex;
+      const racePulse = 1.0 + Math.sin(this.animTime * 6.5) * 0.055;
+      for (let i = 0; i < activeRaceCourse.checkpoints.length; i++) {
+        const cp = activeRaceCourse.checkpoints[i];
+        const isCleared = cp.index < nextIdx;
+        const isActive = cp.index === nextIdx;
+        const isUpcoming = cp.index === nextIdx + 1;
+        const isBonus = Boolean(activeRaceBonusTorches && activeRaceBonusTorches.includes(cp.index));
+
+        if (isCleared) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(104, 214, 198, 0.24)';
+          ctx.lineWidth = 0.14;
+          ctx.beginPath();
+          ctx.arc(cp.pos.x, -cp.pos.y, cp.radius * 0.88, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+          continue;
+        }
+
+        if (isUpcoming) {
+          ctx.save();
+          ctx.strokeStyle = isBonus ? 'rgba(255, 206, 86, 0.52)' : 'rgba(116, 232, 255, 0.48)';
+          ctx.lineWidth = 0.18;
+          ctx.beginPath();
+          ctx.arc(cp.pos.x, -cp.pos.y, cp.radius * 0.96, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = 0.45;
+          const previewGateW = cp.radius * 1.25;
+          this.drawSpriteOrFallback('prop_race_gate', '_fx_ring', cp.pos.x, cp.pos.y, previewGateW, previewGateW / 1.235, 0);
+          ctx.restore();
+          continue;
+        }
+
+        if (isActive) {
+          ctx.save();
+          // Ink contrast outer halo ring + vibrant cyan/amber double ring
+          ctx.strokeStyle = outlineColor;
+          ctx.lineWidth = 0.34;
+          ctx.beginPath();
+          ctx.arc(cp.pos.x, -cp.pos.y, cp.radius * racePulse, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = isBonus ? '#ffbe3d' : '#58f2ff';
+          ctx.lineWidth = 0.22;
+          ctx.beginPath();
+          ctx.arc(cp.pos.x, -cp.pos.y, cp.radius * racePulse, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#ffe678';
+          ctx.lineWidth = 0.14;
+          ctx.beginPath();
+          ctx.arc(cp.pos.x, -cp.pos.y, cp.radius * 0.76 / racePulse, 0, Math.PI * 2);
+          ctx.stroke();
+
+          const gateW = cp.radius * 1.48 * racePulse;
+          this.drawSpriteOrFallback('prop_race_gate', '_fx_ring', cp.pos.x, cp.pos.y, gateW, gateW / 1.235, 0);
+          if (isBonus) {
+            const torchOffset = cp.radius * 0.92;
+            this.drawSpriteOrFallback('prop_race_torch', '_fx_glow', cp.pos.x - torchOffset, cp.pos.y + 0.15, 0.96, 1.36, 0);
+            this.drawSpriteOrFallback('prop_race_torch', '_fx_glow', cp.pos.x + torchOffset, cp.pos.y + 0.15, 0.96, 1.36, 0);
+          }
+          ctx.restore();
+        }
+      }
+    }
+
     // Pass 3: Soft angled shadows (using pre-baked radial shadow sprite)
     const shadowReg = this.internalAtlas?.regions.get('_fx_shadow');
     const glowReg = this.internalAtlas?.regions.get('_fx_glow');
@@ -741,6 +817,40 @@ export class Canvas2DFallbackRenderer {
       ctx.beginPath();
       ctx.arc(bomb.pos.x, -bomb.pos.y, bomb.radius, 0, Math.PI * 2);
       ctx.stroke();
+    }
+
+    // Active Race Directional Golden Chevron near the player
+    if (activeRaceCourse) {
+      const activeCp = activeRaceCourse.checkpoints[state.race.nextCheckpointIndex];
+      if (activeCp) {
+        const dx = activeCp.pos.x - px;
+        const dy = activeCp.pos.y - py;
+        const dist = Math.hypot(dx, dy);
+        if (dist > activeCp.radius * 0.85) {
+          const isBonus = Boolean(activeRaceBonusTorches && activeRaceBonusTorches.includes(activeCp.index));
+          const ux = dx / dist;
+          const uy = dy / dist;
+          const orbitR = 2.05 + Math.sin(this.animTime * 7.5) * 0.14;
+          const cx = px + ux * orbitR;
+          const cy = py + uy * orbitR;
+          const angle = Math.atan2(-dy, dx);
+          ctx.save();
+          ctx.translate(cx, -cy);
+          ctx.rotate(angle);
+          ctx.fillStyle = isBonus ? '#ffb638' : '#ffe166';
+          ctx.strokeStyle = outlineColor;
+          ctx.lineWidth = 0.11;
+          ctx.beginPath();
+          ctx.moveTo(0.48, 0);
+          ctx.lineTo(-0.34, -0.34);
+          ctx.lineTo(-0.14, 0);
+          ctx.lineTo(-0.34, 0.34);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
     }
 
     // Pooled Particles

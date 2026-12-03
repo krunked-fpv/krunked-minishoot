@@ -24,6 +24,7 @@ import { stepArena } from './arena';
 import { stepBoss } from './bosses';
 import { stepEncounters } from './encounters';
 import { createEnemyEntity, stepEnemies } from './enemies';
+import { clearPendingAllySpawns } from './powers';
 import {
   TOTAL_LORE_TABLETS,
   checkAchievements,
@@ -133,6 +134,11 @@ function teleportWithinScene(
   state.player.lastSafePos.y = targetPos.y;
   state.player.vel.x = 0;
   state.player.vel.y = 0;
+  state.player.dashTimer = 0;
+  state.player.springboardTimer = 0;
+  state.player.springboardLandTimer = 0;
+  state.player.isBoosting = false;
+  state.player.teleportHoldTimer = 0;
   state.camera.pos.x = targetPos.x;
   state.camera.pos.y = targetPos.y;
   state.camera.prevPos.x = targetPos.x;
@@ -173,7 +179,7 @@ export function loadSceneIntoState(
   state.biome = resolved.biome;
   state.regionId = resolved.regionId;
 
-  // Place player cleanly with zero carry-over momentum
+  // Place player cleanly with zero carry-over momentum or transient motion/portal timers
   state.player.pos.x = targetPos.x;
   state.player.pos.y = targetPos.y;
   state.player.prevPos.x = targetPos.x;
@@ -182,6 +188,11 @@ export function loadSceneIntoState(
   state.player.lastSafePos.y = targetPos.y;
   state.player.vel.x = 0;
   state.player.vel.y = 0;
+  state.player.dashTimer = 0;
+  state.player.springboardTimer = 0;
+  state.player.springboardLandTimer = 0;
+  state.player.isBoosting = false;
+  state.player.teleportHoldTimer = 0;
 
   // Snap camera cleanly to new scene entry
   state.camera.pos.x = targetPos.x;
@@ -193,6 +204,7 @@ export function loadSceneIntoState(
   state.bullets = [];
   state.activeBombs = [];
   state.allies = [];
+  clearPendingAllySpawns(state);
   state.activeBoss = null;
   state.dialog = null;
   state.activeMerchantNpc = null;

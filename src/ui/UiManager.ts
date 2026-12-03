@@ -1993,11 +1993,13 @@ const STORYBOOK_UI_CSS = `
 
 .km-races-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 8px;
 }
 
 .km-race-badge-card {
+  min-width: 0;
+  overflow: hidden;
   padding: 8px 10px;
   border-radius: 11px;
   border: 2px solid #270804;
@@ -2015,15 +2017,24 @@ const STORYBOOK_UI_CSS = `
 .km-race-badge-top {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 5px;
-  font-size: 12.5px;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.km-race-badge-top strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
 }
 
 .km-race-time-pill {
-  font-size: 11px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 10.5px;
   font-weight: 900;
-  padding: 1px 6px;
+  padding: 2px 6px;
   border-radius: 999px;
   background: #270804;
   color: #ffe588;
@@ -2033,6 +2044,10 @@ const STORYBOOK_UI_CSS = `
 .km-race-badge-meta {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
   font-size: 11px;
   font-weight: 800;
   color: #5b3121;

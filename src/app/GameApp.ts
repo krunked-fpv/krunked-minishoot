@@ -51,6 +51,7 @@ import {
   getSceneDef,
   getShopItemsForNpc,
   NPC_NAMES,
+  RACE_BONUS_TORCH_INDICES,
 } from '../data';
 import { InputManager } from '../input';
 import { GameRenderer } from '../render';
@@ -75,7 +76,7 @@ import { UiManager, type CustomPackUiStatus } from '../ui';
 import { DebugDrawer } from './DebugDrawer';
 import { SaveManager } from './SaveManager';
 
-const APP_VERSION = '0.1.0-wave1';
+const APP_VERSION = '1.0.0';
 
 const DIFFICULTY_RANK: Record<DifficultyId, number> = {
   Explorer: 0,
@@ -800,14 +801,11 @@ export class GameApp {
           ? 1.0
           : clamp01(this.accumulator / FIXED_DT);
 
-      const scene = getSceneDef(this.state.sceneId);
-      const biomeProfile = getBiomeProfile(this.state.biome);
-
       this.renderer.render(
         this.state,
         this.prevSnapshot,
         interpAlpha,
-        { scene, biomeProfile },
+        this.buildRenderSceneContext(),
         options.render,
         renderDt,
       );
@@ -1071,18 +1069,34 @@ export class GameApp {
     }
 
     // Re-render one crisp frame if running in browser
-    const scene = getSceneDef(this.state.sceneId);
-    const biomeProfile = getBiomeProfile(this.state.biome);
     this.renderer.render(
       this.state,
       this.prevSnapshot,
       1.0,
-      { scene, biomeProfile },
+      this.buildRenderSceneContext(),
       options.render,
       FIXED_DT,
     );
     this.refreshUiNow();
     return collected;
+  }
+
+  private buildRenderSceneContext() {
+    const scene = getSceneDef(this.state.sceneId);
+    const biomeProfile = getBiomeProfile(this.state.biome);
+    const activeRaceCourse =
+      this.state.race.active && this.state.race.raceId
+        ? getRaceDef(this.state.race.raceId) ?? null
+        : null;
+    const activeRaceBonusTorchIndices = activeRaceCourse
+      ? RACE_BONUS_TORCH_INDICES[activeRaceCourse.id]
+      : undefined;
+    return {
+      scene,
+      biomeProfile,
+      activeRaceCourse,
+      activeRaceBonusTorchIndices,
+    };
   }
 
   public warpToScene(sceneId: SceneId, pos?: Vec2): void {
@@ -1107,6 +1121,9 @@ export class GameApp {
     }
     const evs: SimEvent[] = [];
     startRace(this.state, raceId, (ev) => evs.push(ev));
+    this.state.camera.pos = { x: this.state.player.pos.x, y: this.state.player.pos.y };
+    this.state.camera.prevPos = { x: this.state.player.pos.x, y: this.state.player.pos.y };
+    this.prevSnapshot = createRenderSnapshot(this.state);
     this.dispatchSimEvents(evs);
     this.refreshUiNow();
   }
@@ -1178,10 +1195,14 @@ export class GameApp {
         this.refreshUiNow();
       },
       setPlayerHpQuarters: (quarters: number) => {
-        this.state.player.hpQuarters = Math.max(
+        const clamped = Math.max(
           0,
           Math.min(this.state.player.hpMaxQuarters, Math.floor(quarters)),
         );
+        this.state.player.hpQuarters = clamped;
+        if (clamped === 0 && this.state.mode === 'Playing') {
+          this.state.mode = 'GameOver';
+        }
         this.refreshUiNow();
       },
       setRenderSettings: (patch: Partial<RenderSettings>) => {

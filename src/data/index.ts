@@ -36,7 +36,10 @@ export {
 export {
   RACE_COURSES,
   RACE_BY_ID,
+  RACE_BONUS_TORCH_INDICES,
+  RACE_TORCH_BONUS_SECONDS,
   getRaceDef,
+  isRaceBonusTorchCheckpoint,
 } from './races';
 
 export {

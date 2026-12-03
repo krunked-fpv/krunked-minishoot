@@ -13,6 +13,7 @@ import {
   type EnemyEntity,
   type NpcEntity,
   type PickupKind,
+  type RaceCourseDef,
   type Rect,
   type Vec2,
   type WorldSceneDef,
@@ -53,6 +54,8 @@ export interface RenderAtlasSource {
 export interface RenderSceneContext {
   readonly scene: WorldSceneDef;
   readonly biomeProfile: BiomePostFxProfile;
+  readonly activeRaceCourse?: RaceCourseDef | null;
+  readonly activeRaceBonusTorchIndices?: readonly number[];
 }
 
 export interface RenderMetrics {
