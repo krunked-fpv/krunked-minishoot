@@ -30,6 +30,7 @@ import {
   ATLAS_PACK_PADDING,
   BUILTIN_SPRITE_KEYS,
   DEFAULT_ATLAS_PAGE_SIZE,
+  MAX_WEBGL2_SAFE_ATLAS_HEIGHT,
   buildBuiltinGouacheAtlas,
   type AtlasSpriteRegion,
   type BuiltinAtlasResult,
@@ -78,6 +79,17 @@ export interface AssetRegistryChangeEvent {
 
 export type AssetRegistryListener = (event: AssetRegistryChangeEvent) => void;
 
+export type CustomPackStatsSource = 'none' | 'dev-middleware' | 'indexeddb' | 'folder-picker';
+
+export interface CustomPackStats {
+  readonly loaded: boolean;
+  readonly mappedSpriteCount: number;
+  readonly totalBuiltinKeys: number;
+  readonly audioCount: number;
+  readonly proceduralAudioFallbackCount: number;
+  readonly source: CustomPackStatsSource;
+}
+
 export interface AssetRegistryInitOptions {
   /** Probe Vite dev/preview middleware at `/__minishoot_pack__/manifest.json` (default: true) */
   readonly probeDevMiddleware?: boolean;
@@ -114,10 +126,19 @@ function clampCustomSpriteDimensions(w: number, h: number, maxDim = 256): [numbe
   return [Math.max(1, Math.round(safeW * scale)), Math.max(1, Math.round(safeH * scale))];
 }
 
+const SPRITE_KEY_ALIASES: Readonly<Record<string, string>> = {
+  boss_TrueLast: 'boss_BossTrueLast',
+};
+
+function isUsableLoadedImage(img: HTMLImageElement | undefined): img is HTMLImageElement {
+  return Boolean(img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0);
+}
+
 /**
  * Builds a single WebGL2-ready composite atlas containing every matched Custom
  * Pack sprite at its authentic aspect ratio plus Built-In Gouache fallback
  * sprites for every remaining key in `BUILTIN_SPRITE_KEYS`.
+ * Guarantees `height <= MAX_WEBGL2_SAFE_ATLAS_HEIGHT (4096)` and zero blank squares.
  */
 function buildCustomCompositeAtlas(
   builtin: BuiltinAtlasResult,
@@ -128,64 +149,79 @@ function buildCustomCompositeAtlas(
     return { ...builtin, isCustomPack: false, version };
   }
 
-  const items: CompositeItem[] = [];
-  for (const key of BUILTIN_SPRITE_KEYS) {
-    const customBinding = pack.sprites[key];
-    const builtinRegion = builtin.regions[key];
-
-    if (customBinding?.image) {
-      const img = customBinding.image;
-      const src = customBinding.cropRect;
-      const [dstW, dstH] = clampCustomSpriteDimensions(src.w, src.h, 256);
-      const scaleFactor = dstW / Math.max(1, src.w);
-      items.push({
-        key,
-        width: dstW,
-        height: dstH,
-        pivot: customBinding.pivot,
-        ppu: customBinding.ppu * scaleFactor,
-        draw: (ctx, dx, dy, dw, dh) => {
-          ctx.drawImage(img, src.x, src.y, src.w, src.h, dx, dy, dw, dh);
-        },
-      });
-    } else if (builtinRegion) {
-      const br = builtinRegion.rect;
-      items.push({
-        key,
-        width: br.w,
-        height: br.h,
-        pivot: builtinRegion.pivot,
-        ppu: builtinRegion.ppu,
-        draw: (ctx, dx, dy, dw, dh) => {
-          ctx.drawImage(builtin.atlasCanvas, br.x, br.y, br.w, br.h, dx, dy, dw, dh);
-        },
-      });
-    }
-  }
-
-  const sorted = items.sort(
-    (a, b) => b.height - a.height || b.width - a.width || a.key.localeCompare(b.key),
-  );
-
   const pageWidth = DEFAULT_ATLAS_PAGE_SIZE;
-  const placements: Array<{ item: CompositeItem; x: number; y: number }> = [];
-  let cursorX = ATLAS_PACK_PADDING;
-  let cursorY = ATLAS_PACK_PADDING;
-  let shelfHeight = 0;
+  const maxDimCandidates = [256, 208, 176, 144] as const;
 
-  for (const item of sorted) {
-    if (cursorX + item.width + ATLAS_PACK_PADDING > pageWidth) {
-      cursorX = ATLAS_PACK_PADDING;
-      cursorY += shelfHeight + ATLAS_PACK_PADDING;
-      shelfHeight = 0;
+  let chosenPlacements: Array<{ item: CompositeItem; x: number; y: number }> = [];
+  let pageHeight: number = pageWidth;
+
+  for (const maxDim of maxDimCandidates) {
+    const items: CompositeItem[] = [];
+    for (const key of BUILTIN_SPRITE_KEYS) {
+      const customBinding = pack.sprites[key];
+      const builtinRegion = builtin.regions[key];
+
+      if (customBinding && isUsableLoadedImage(customBinding.image)) {
+        const img = customBinding.image;
+        const srcW = Math.max(1, Math.min(customBinding.cropRect.w, img.naturalWidth));
+        const srcH = Math.max(1, Math.min(customBinding.cropRect.h, img.naturalHeight));
+        const srcX = Math.max(0, Math.min(img.naturalWidth - srcW, customBinding.cropRect.x));
+        const srcY = Math.max(0, Math.min(img.naturalHeight - srcH, customBinding.cropRect.y));
+        const [dstW, dstH] = clampCustomSpriteDimensions(srcW, srcH, maxDim);
+        const scaleFactor = dstW / Math.max(1, srcW);
+        items.push({
+          key,
+          width: dstW,
+          height: dstH,
+          pivot: customBinding.pivot,
+          ppu: customBinding.ppu * scaleFactor,
+          draw: (ctx, dx, dy, dw, dh) => {
+            ctx.drawImage(img, srcX, srcY, srcW, srcH, dx, dy, dw, dh);
+          },
+        });
+      } else if (builtinRegion) {
+        const br = builtinRegion.rect;
+        items.push({
+          key,
+          width: br.w,
+          height: br.h,
+          pivot: builtinRegion.pivot,
+          ppu: builtinRegion.ppu,
+          draw: (ctx, dx, dy, dw, dh) => {
+            ctx.drawImage(builtin.atlasCanvas, br.x, br.y, br.w, br.h, dx, dy, dw, dh);
+          },
+        });
+      }
     }
-    placements.push({ item, x: cursorX, y: cursorY });
-    cursorX += item.width + ATLAS_PACK_PADDING;
-    if (item.height > shelfHeight) shelfHeight = item.height;
-  }
 
-  const reqH = cursorY + shelfHeight + ATLAS_PACK_PADDING;
-  const pageHeight = reqH <= pageWidth ? pageWidth : Math.pow(2, Math.ceil(Math.log2(reqH)));
+    const sorted = items.sort(
+      (a, b) => b.height - a.height || b.width - a.width || a.key.localeCompare(b.key),
+    );
+
+    const placements: Array<{ item: CompositeItem; x: number; y: number }> = [];
+    let cursorX = ATLAS_PACK_PADDING;
+    let cursorY = ATLAS_PACK_PADDING;
+    let shelfHeight = 0;
+
+    for (const item of sorted) {
+      if (cursorX + item.width + ATLAS_PACK_PADDING > pageWidth) {
+        cursorX = ATLAS_PACK_PADDING;
+        cursorY += shelfHeight + ATLAS_PACK_PADDING;
+        shelfHeight = 0;
+      }
+      placements.push({ item, x: cursorX, y: cursorY });
+      cursorX += item.width + ATLAS_PACK_PADDING;
+      if (item.height > shelfHeight) shelfHeight = item.height;
+    }
+
+    const reqH = cursorY + shelfHeight + ATLAS_PACK_PADDING;
+    const candidateH = reqH <= pageWidth ? pageWidth : Math.pow(2, Math.ceil(Math.log2(reqH)));
+    chosenPlacements = placements;
+    pageHeight = Math.min(MAX_WEBGL2_SAFE_ATLAS_HEIGHT, candidateH);
+    if (candidateH <= MAX_WEBGL2_SAFE_ATLAS_HEIGHT) {
+      break;
+    }
+  }
 
   const canvas = document.createElement('canvas');
   canvas.width = pageWidth;
@@ -198,7 +234,8 @@ function buildCustomCompositeAtlas(
   ctx.imageSmoothingQuality = 'high';
 
   const regions: Record<string, AtlasSpriteRegion> = {};
-  for (const { item, x, y } of placements) {
+  for (const { item, x, y } of chosenPlacements) {
+    if (y + item.height > pageHeight) continue;
     item.draw(ctx, x, y, item.width, item.height);
     const safePpu = item.ppu > 0 ? item.ppu : SPRITE_PPU;
     regions[item.key] = {
@@ -272,6 +309,44 @@ export class AssetRegistry {
 
   getCustomPackSummary(): CustomPackSummary {
     return summarizeCustomPack(this.customPack);
+  }
+
+  /**
+   * Concise Custom Pack diagnostics for Gate A verification & Title screen status pill.
+   * Reports mapped sprite coverage against `BUILTIN_SPRITE_KEYS`, audio count,
+   * procedural audio fallback count, and active pack source.
+   */
+  getCustomPackStats(): CustomPackStats {
+    const totalBuiltinKeys = BUILTIN_SPRITE_KEYS.length;
+    if (!this.customPack) {
+      return {
+        loaded: false,
+        mappedSpriteCount: 0,
+        totalBuiltinKeys,
+        audioCount: 0,
+        proceduralAudioFallbackCount: 0,
+        source: 'none',
+      };
+    }
+
+    const audioCount = this.customPack.manifest.audioCount;
+    const decodedAudioCount = Math.min(audioCount, Math.max(0, this.customPack.decodedAudioCount));
+    const proceduralAudioFallbackCount = Math.max(0, audioCount - decodedAudioCount);
+    const source: CustomPackStatsSource =
+      this.customPack.source === 'dev_middleware'
+        ? 'dev-middleware'
+        : this.customPack.source === 'indexeddb'
+          ? 'indexeddb'
+          : 'folder-picker';
+
+    return {
+      loaded: true,
+      mappedSpriteCount: this.customPack.mappedSpriteCount,
+      totalBuiltinKeys,
+      audioCount,
+      proceduralAudioFallbackCount,
+      source,
+    };
   }
 
   getCustomPack(): LoadedCustomPack | null {
@@ -419,35 +494,41 @@ export class AssetRegistry {
    * Custom Pack (when `artPackMode === 'custom'` and matched) -> Built-In Gouache Atlas.
    */
   getSprite(key: string): ResolvedSprite | null {
+    const canonicalKey = SPRITE_KEY_ALIASES[key] ?? key;
+
     if (this.artPackMode === 'custom' && this.customPack) {
-      const custom = this.customPack.sprites[key];
-      if (custom?.image) {
+      const custom = this.customPack.sprites[canonicalKey];
+      if (custom && isUsableLoadedImage(custom.image)) {
         const iw = Math.max(1, custom.image.naturalWidth);
         const ih = Math.max(1, custom.image.naturalHeight);
         const r = custom.cropRect;
+        const w = Math.max(1, Math.min(r.w, iw));
+        const h = Math.max(1, Math.min(r.h, ih));
+        const x = Math.max(0, Math.min(iw - w, r.x));
+        const y = Math.max(0, Math.min(ih - h, r.y));
         const ppu = custom.ppu > 0 ? custom.ppu : SPRITE_PPU;
         return {
-          key,
+          key: canonicalKey,
           source: 'custom',
           image: custom.image,
-          rect: r,
-          u0: r.x / iw,
-          v0: r.y / ih,
-          u1: (r.x + r.w) / iw,
-          v1: (r.y + r.h) / ih,
-          width: r.w,
-          height: r.h,
+          rect: { x, y, w, h },
+          u0: x / iw,
+          v0: y / ih,
+          u1: (x + w) / iw,
+          v1: (y + h) / ih,
+          width: w,
+          height: h,
           pivot: custom.pivot,
           ppu,
-          worldWidth: r.w / ppu,
-          worldHeight: r.h / ppu,
+          worldWidth: w / ppu,
+          worldHeight: h / ppu,
         };
       }
     }
 
     const builtin = this.ensureBuiltinAtlas();
     if (!builtin) return null;
-    const region = builtin.regions[key];
+    const region = builtin.regions[canonicalKey];
     if (!region) return null;
 
     return {

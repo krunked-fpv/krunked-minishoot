@@ -100,7 +100,7 @@ export interface BuiltinSpriteSpec {
 }
 
 // ============================================================================
-// 2. Complete Node-Safe Built-In Sprite Catalog (151 High-Craft Sprites)
+// 2. Complete Node-Safe Built-In Sprite Catalog (167 High-Craft Sprites)
 // ============================================================================
 
 const HERO_LEAN_KEYS = [
@@ -189,6 +189,23 @@ const PROP_KEYS = [
   'prop_jar',
   'prop_coconut',
   'prop_rock',
+  // Wave 2 biome diorama landmarks, races, Arena & shrine props
+  'prop_snow_pine',
+  'prop_ice_crystal',
+  'prop_desert_obelisk',
+  'prop_cactus',
+  'prop_coral_pillar',
+  'prop_scrap_gear',
+  'prop_swamp_lantern',
+  'prop_obsidian_monolith',
+  'prop_void_rift',
+  'prop_race_gate',
+  'prop_race_torch',
+  'prop_arena_pedestal',
+  'prop_medal_hitless',
+  'prop_tombstone',
+  'prop_ancient_tree',
+  'prop_turtle_shell',
 ] as const;
 
 const NPC_KEYS = [
@@ -315,6 +332,23 @@ function buildSpriteSpecs(): readonly BuiltinSpriteSpec[] {
     prop_jar: [72, 84],
     prop_coconut: [68, 68],
     prop_rock: [108, 96],
+    // Wave 2 biome diorama landmarks, races, Arena & shrine props
+    prop_snow_pine: [128, 156],
+    prop_ice_crystal: [104, 128],
+    prop_desert_obelisk: [104, 156],
+    prop_cactus: [104, 136],
+    prop_coral_pillar: [112, 148],
+    prop_scrap_gear: [124, 124],
+    prop_swamp_lantern: [104, 144],
+    prop_obsidian_monolith: [116, 160],
+    prop_void_rift: [148, 148],
+    prop_race_gate: [168, 136],
+    prop_race_torch: [96, 136],
+    prop_arena_pedestal: [128, 136],
+    prop_medal_hitless: [104, 104],
+    prop_tombstone: [104, 128],
+    prop_ancient_tree: [184, 184],
+    prop_turtle_shell: [184, 168],
   };
   for (const key of PROP_KEYS) {
     const [width, height] = propSizes[key];
@@ -1676,42 +1710,127 @@ function drawBossSprite(ctx: CanvasRenderingContext2D, w: number, h: number, key
   }
 
   if (key === 'boss_dead_shrine') {
-    // Dungeon4 weathered mossy fallen guardian monument with dormant cracked core
+    // Dungeon 4 atmospheric mossy fallen guardian monument with broken wing, memorial blossoms & fractured core
+    // Sunken moss-rimmed stone sanctuary dais
     ctx.beginPath();
-    ctx.ellipse(0, 12, 66, 48, 0, 0, Math.PI * 2);
-    drawInkPath(ctx, sunlitGradient(ctx, 0, 10, 60, '#a3ab9e', '#6f7a73', '#3e4747'), INK_OUTLINE, 4.2);
-    // Cracked monument shoulders & crown
-    ctx.beginPath();
-    ctx.moveTo(-48, 22);
-    ctx.lineTo(-40, -36);
-    ctx.lineTo(-14, -58);
-    ctx.lineTo(14, -58);
-    ctx.lineTo(40, -36);
-    ctx.lineTo(48, 22);
-    ctx.quadraticCurveTo(0, 40, -48, 22);
-    ctx.closePath();
-    drawInkPath(ctx, sunlitGradient(ctx, 0, -10, 56, '#b8bfb4', '#7e8882', '#495252'), INK_OUTLINE, 4.2);
-    // Moss patches
-    for (const [mx, my, rx, ry] of [
-      [-26, -24, 16, 10],
-      [22, 8, 18, 11],
-      [-10, 22, 15, 8],
+    ctx.ellipse(0, 26, 76, 46, 0, 0, Math.PI * 2);
+    drawInkPath(ctx, sunlitGradient(ctx, 0, 24, 72, '#8b968a', '#59645f', '#2f383a'), INK_OUTLINE, 4.0);
+    // Scattered broken dais stones
+    for (const [sx, sy, rx, ry, rot] of [
+      [-58, 34, 14, 9, -0.35],
+      [56, 30, 15, 10, 0.28],
+      [-42, 54, 12, 7, 0.15],
+      [38, 52, 13, 8, -0.22],
     ]) {
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(rot);
       ctx.beginPath();
-      ctx.ellipse(mx, my, rx, ry, 0.25, 0, Math.PI * 2);
-      drawInkPath(ctx, '#689958', INK_OUTLINE, 2.4);
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      drawInkPath(ctx, sunlitGradient(ctx, 0, 0, rx, '#aeb8ac', '#75807a', '#424b4b'), INK_OUTLINE, 2.8);
+      ctx.restore();
     }
-    // Deep diagonal fracture across dormant eye socket
+
+    // Broken drooping left stone wing half-buried in moss
     ctx.beginPath();
-    ctx.arc(0, -12, 17, 0, Math.PI * 2);
-    drawInkPath(ctx, '#2a3036', INK_OUTLINE, 3.4);
-    ctx.strokeStyle = INK_OUTLINE;
+    ctx.moveTo(-24, -14);
+    ctx.bezierCurveTo(-66, -24, -78, 12, -62, 42);
+    ctx.quadraticCurveTo(-40, 36, -26, 22);
+    ctx.closePath();
+    drawInkPath(ctx, sunlitGradient(ctx, -50, 8, 44, '#aeb5aa', '#717a75', '#3e4749'), INK_OUTLINE, 3.8);
+    // Stump of sheared right wing
+    ctx.beginPath();
+    ctx.moveTo(26, -16);
+    ctx.lineTo(54, -26);
+    ctx.lineTo(62, -6);
+    ctx.lineTo(48, 8);
+    ctx.lineTo(28, 14);
+    ctx.closePath();
+    drawInkPath(ctx, sunlitGradient(ctx, 44, -6, 28, '#9fa89d', '#68736e', '#3a4245'), INK_OUTLINE, 3.6);
+
+    // Leaning weathered fallen guardian chassis & horned crown
+    ctx.save();
+    ctx.rotate(-0.07);
+    ctx.beginPath();
+    ctx.moveTo(-46, 30);
+    ctx.bezierCurveTo(-52, -10, -44, -44, -20, -64);
+    ctx.lineTo(-10, -54);
+    ctx.lineTo(0, -68);
+    ctx.lineTo(10, -54);
+    ctx.lineTo(22, -64);
+    ctx.bezierCurveTo(44, -44, 52, -10, 46, 30);
+    ctx.quadraticCurveTo(0, 48, -46, 30);
+    ctx.closePath();
+    drawInkPath(ctx, sunlitGradient(ctx, -6, -12, 60, '#c6ccc0', '#858f87', '#4a5354'), INK_OUTLINE, 4.2);
+
+    // Sunlit bevel brow ridge
+    ctx.beginPath();
+    ctx.moveTo(-34, -28);
+    ctx.quadraticCurveTo(0, -44, 34, -28);
+    ctx.strokeStyle = hexToRgbaCss('#eef2e6', 0.55);
     ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    ctx.moveTo(-26, -42);
-    ctx.lineTo(-4, -14);
-    ctx.lineTo(14, 18);
+    ctx.lineCap = 'round';
     ctx.stroke();
+
+    // Hollow dormant eye recess with faint lingering teal-mist ember
+    ctx.beginPath();
+    ctx.arc(0, -10, 19, 0, Math.PI * 2);
+    drawInkPath(ctx, '#23282e', INK_OUTLINE, 3.6);
+    const ghostGlow = ctx.createRadialGradient(0, -10, 2, 0, -10, 16);
+    ghostGlow.addColorStop(0, 'rgba(130, 215, 196, 0.36)');
+    ghostGlow.addColorStop(1, 'rgba(130, 215, 196, 0)');
+    ctx.fillStyle = ghostGlow;
+    ctx.beginPath();
+    ctx.arc(0, -10, 16, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Deep jagged diagonal fracture across statue & socket
+    ctx.strokeStyle = INK_OUTLINE;
+    ctx.lineWidth = 3.6;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-28, -48);
+    ctx.lineTo(-12, -26);
+    ctx.lineTo(-4, -12);
+    ctx.lineTo(9, 4);
+    ctx.lineTo(18, 28);
+    ctx.moveTo(-4, -12);
+    ctx.lineTo(-22, 8);
+    ctx.stroke();
+
+    // Lush velvety draping moss blankets & ivy tendrils
+    for (const [mx, my, rx, ry, rot] of [
+      [-30, -28, 19, 11, -0.3],
+      [-46, 12, 18, 12, 0.25],
+      [26, 6, 20, 12, 0.2],
+      [14, -42, 14, 9, 0.35],
+      [-10, 28, 22, 10, -0.1],
+    ]) {
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(rot);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      drawInkPath(ctx, sunlitGradient(ctx, 0, 0, rx, '#96cf6e', '#58944c', '#2c5933'), INK_OUTLINE, 2.4);
+      ctx.restore();
+    }
+
+    // Pale memorial blossoms growing along the moss
+    for (const [fx, fy, col] of [
+      [-24, -30, '#d8e8ff'],
+      [-48, 14, '#ffe89c'],
+      [30, 4, '#d8e8ff'],
+      [-4, 30, '#ffd4e6'],
+    ] as const) {
+      ctx.beginPath();
+      ctx.arc(fx, fy, 4.4, 0, Math.PI * 2);
+      drawInkPath(ctx, col, INK_OUTLINE, 1.8);
+    }
+    ctx.restore();
+
+    // Two tiny warm candle-wisp offerings at the foot of the fallen guardian
+    drawGlowingCore(ctx, -22, 46, 4.2, '#ff9d3b', '#fff0a6', INK_OUTLINE);
+    drawGlowingCore(ctx, 24, 44, 4.2, '#ff9d3b', '#fff0a6', INK_OUTLINE);
     ctx.restore();
     return;
   }
@@ -1755,19 +1874,404 @@ function drawBossSprite(ctx: CanvasRenderingContext2D, w: number, h: number, key
     return;
   }
 
-  if (
-    key === 'boss_MinibossScarabA' ||
-    key === 'boss_MinibossScarabB' ||
-    key === 'boss_MinibossScarabC'
-  ) {
-    // Radiant Temple Scarab Guardians (Gold/Emerald, Gold/Sapphire, Gold/Amethyst)
-    const gemColors =
-      key === 'boss_MinibossScarabA'
-        ? { core: '#16b592', glow: '#85ffdf', trim: '#f2b84b' }
-        : key === 'boss_MinibossScarabB'
-          ? { core: '#2680eb', glow: '#8cd4ff', trim: '#e6b85c' }
-          : { core: '#9947eb', glow: '#e0a6ff', trim: '#f0b254' };
-    // Horned royal pincers
+  if (key === 'boss_Boss2') {
+    // Dungeon 2: Twin-Core Solar Construct — sweeping twin-nacelle solar dreadnought with dual golden reactor cores
+    // Forward twin plasma lance emitters
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.roundRect(s * 26 - 6, -74, 12, 34, 4);
+      drawInkPath(ctx, sunlitGradient(ctx, s * 26, -56, 18, '#ffd4a3', '#c94a38', '#6b1922'), INK_OUTLINE, 3.2);
+    }
+    // Wide armored crimson-gold solar-sail wings + twin reactor nacelles
+    for (const s of [-1, 1]) {
+      // Swept outer solar sail blade
+      ctx.beginPath();
+      ctx.moveTo(s * 18, -44);
+      ctx.bezierCurveTo(s * 52, -48, s * 80, -20, s * 78, 18);
+      ctx.bezierCurveTo(s * 72, 46, s * 46, 56, s * 22, 36);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, s * 46, 4, 54, '#ffe1b5', '#df573d', '#781d25'), INK_OUTLINE, 4.2);
+
+      // Sunlit golden solar-sail chevron trim
+      ctx.beginPath();
+      ctx.moveTo(s * 28, -28);
+      ctx.quadraticCurveTo(s * 62, -20, s * 66, 14);
+      ctx.quadraticCurveTo(s * 54, 34, s * 28, 24);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, s * 46, 0, 32, '#fff5cc', '#f0a642', '#9e4722'), INK_OUTLINE, 2.6);
+
+      // Wingtip solar reactor nacelle housing & glowing twin core
+      ctx.beginPath();
+      ctx.ellipse(s * 46, 2, 18, 24, s * 0.14, 0, Math.PI * 2);
+      drawInkPath(ctx, sunlitGradient(ctx, s * 46, 2, 22, '#f5c28e', '#992d2c', '#4a111a'), INK_OUTLINE, 3.4);
+      drawGlowingCore(ctx, s * 46, 2, 11.5, '#ff9021', '#fff28a', INK_OUTLINE);
+    }
+
+    // Central armored conduit yoke & spearhead chassis
+    ctx.beginPath();
+    ctx.moveTo(0, -72);
+    ctx.bezierCurveTo(24, -46, 30, -8, 24, 38);
+    ctx.lineTo(14, 62);
+    ctx.lineTo(0, 48);
+    ctx.lineTo(-14, 62);
+    ctx.lineTo(-24, 38);
+    ctx.bezierCurveTo(-30, -8, -24, -46, 0, -72);
+    ctx.closePath();
+    drawInkPath(ctx, sunlitGradient(ctx, 0, -4, 58, '#fff2cf', '#e88246', '#8a2727'), INK_OUTLINE, 4.2);
+
+    // Golden energy bridge conduit connecting left and right solar cores
+    ctx.strokeStyle = INK_OUTLINE;
+    ctx.lineWidth = 7.5;
+    ctx.beginPath();
+    ctx.moveTo(-32, 2);
+    ctx.lineTo(32, 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#ffdf78';
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+
+    drawSpecularCrescent(ctx, -9, -34, 5.5, 15, -0.18, 0.72);
+    drawGlowingCore(ctx, 0, -14, 10.5, '#ff4824', '#ffe978', INK_OUTLINE);
+    ctx.restore();
+    return;
+  }
+
+  if (key === 'boss_Boss3') {
+    // Dungeon 3: Tempest Leviathan — massive armored dune/storm dreadnought with mandibles, tentacles & furnace core
+    // Segmented armored dorsal tail keel
+    for (let i = 2; i >= 0; i--) {
+      const ty = 32 + i * 16;
+      const rw = 36 - i * 8;
+      ctx.beginPath();
+      ctx.ellipse(0, ty, rw, 15, 0, 0, Math.PI * 2);
+      drawInkPath(ctx, sunlitGradient(ctx, 0, ty, rw, '#e8c488', '#a6633b', '#4d2520'), INK_OUTLINE, 3.6);
+    }
+
+    // Lateral storm-leviathan articulated tentacle fins & twin shoulder turrets
+    for (const s of [-1, 1]) {
+      // Swept storm-fin wing
+      ctx.beginPath();
+      ctx.moveTo(s * 28, -24);
+      ctx.bezierCurveTo(s * 68, -42, s * 82, 4, s * 66, 38);
+      ctx.bezierCurveTo(s * 54, 48, s * 42, 34, s * 34, 18);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, s * 52, 0, 44, '#e0c7f5', '#785199', '#321c4d'), INK_OUTLINE, 3.8);
+
+      // Shoulder weapon pod
+      ctx.beginPath();
+      ctx.roundRect(s * 46 - 13, -34, 26, 30, 8);
+      drawInkPath(ctx, sunlitGradient(ctx, s * 46, -18, 22, '#f5d493', '#bf7a3e', '#63331b'), INK_OUTLINE, 3.4);
+      drawGlowingCore(ctx, s * 46, -20, 6.2, '#ff5c26', '#ffe478', INK_OUTLINE);
+
+      // Massive curved dune-leviathan frontal storm mandibles
+      ctx.beginPath();
+      ctx.moveTo(s * 18, -38);
+      ctx.bezierCurveTo(s * 48, -56, s * 42, -78, s * 10, -76);
+      ctx.quadraticCurveTo(s * 24, -62, s * 10, -44);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, s * 24, -60, 26, '#fff4cf', '#e8aa54', '#8f4c1e'), INK_OUTLINE, 3.8);
+    }
+
+    // Heavy armored hexagonal Leviathan hull carapace
+    ctx.beginPath();
+    ctx.moveTo(0, -56);
+    ctx.lineTo(44, -32);
+    ctx.lineTo(52, 12);
+    ctx.lineTo(30, 46);
+    ctx.lineTo(-30, 46);
+    ctx.lineTo(-52, 12);
+    ctx.lineTo(-44, -32);
+    ctx.closePath();
+    drawInkPath(ctx, sunlitGradient(ctx, 0, -4, 58, '#f7ddb0', '#c97e42', '#5c2d23'), INK_OUTLINE, 4.4);
+
+    // Royal-violet armored inner dorsal mantle
+    ctx.beginPath();
+    ctx.moveTo(0, -42);
+    ctx.lineTo(30, -18);
+    ctx.lineTo(26, 26);
+    ctx.lineTo(0, 36);
+    ctx.lineTo(-26, 26);
+    ctx.lineTo(-30, -18);
+    ctx.closePath();
+    drawInkPath(ctx, sunlitGradient(ctx, 0, -4, 38, '#ab8bd9', '#5a3d85', '#281745'), INK_OUTLINE, 3.2);
+
+    // Rivet accents & sunlit top bevel
+    drawSpecularCrescent(ctx, -18, -28, 7, 14, -0.45, 0.58);
+    // Tempest furnace cyclone core
+    drawGlowingCore(ctx, 0, -4, 16.5, '#ff4d26', '#ffe675', INK_OUTLINE);
+    drawGlowingCore(ctx, -18, -28, 4.8, '#ff8c26', '#fff29e', INK_OUTLINE);
+    drawGlowingCore(ctx, 18, -28, 4.8, '#ff8c26', '#fff29e', INK_OUTLINE);
+    ctx.restore();
+    return;
+  }
+
+  if (key === 'boss_Boss4') {
+    // Dungeon 5 Final Boss Form 1: Obsidian Citadel Fortress — imposing 4-bastion royal obsidian dread-fortress
+    // 4 fortified hexagonal corner citadel bastion towers
+    for (const [bx, by] of [
+      [-54, -38],
+      [54, -38],
+      [-52, 36],
+      [52, 36],
+    ]) {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+        const px = bx + Math.cos(a) * 19;
+        const py = by + Math.sin(a) * 19;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, bx, by, 20, '#9279bd', '#47306e', '#1a0e30'), INK_OUTLINE, 3.6);
+      drawGlowingCore(ctx, bx, by, 5.2, '#d93dff', '#ffc4ff', INK_OUTLINE);
+    }
+
+    // Sweeping obsidian fortress mantle wings with gold-violet rune inlays
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(s * 24, -48);
+      ctx.lineTo(s * 76, -16);
+      ctx.lineTo(s * 72, 26);
+      ctx.lineTo(s * 42, 56);
+      ctx.lineTo(s * 20, 32);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, s * 46, 4, 52, '#8b6eb8', '#42296b', '#190c2e'), INK_OUTLINE, 4.2);
+
+      // Etched golden citadel rune bar
+      ctx.strokeStyle = '#f2c86b';
+      ctx.lineWidth = 2.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(s * 36, -18);
+      ctx.lineTo(s * 60, 0);
+      ctx.lineTo(s * 48, 28);
+      ctx.stroke();
+    }
+
+    // Central crenellated obsidian citadel chassis & sovereign crown horns
+    ctx.beginPath();
+    ctx.moveTo(-34, -46);
+    ctx.lineTo(-42, -74);
+    ctx.lineTo(-18, -58);
+    ctx.lineTo(0, -78);
+    ctx.lineTo(18, -58);
+    ctx.lineTo(42, -74);
+    ctx.lineTo(34, -46);
+    ctx.lineTo(46, 2);
+    ctx.lineTo(34, 48);
+    ctx.lineTo(0, 68);
+    ctx.lineTo(-34, 48);
+    ctx.lineTo(-46, 2);
+    ctx.closePath();
+    drawInkPath(ctx, sunlitGradient(ctx, 0, -4, 66, '#b99ce8', '#563987', '#1e1038'), INK_OUTLINE, 4.4);
+
+    // Armored inner shield breastplate
+    ctx.beginPath();
+    ctx.moveTo(0, -40);
+    ctx.lineTo(28, -14);
+    ctx.lineTo(22, 34);
+    ctx.lineTo(0, 48);
+    ctx.lineTo(-22, 34);
+    ctx.lineTo(-28, -14);
+    ctx.closePath();
+    drawInkPath(ctx, sunlitGradient(ctx, 0, 2, 38, '#7354a6', '#331e57', '#140926'), INK_OUTLINE, 3.0);
+
+    drawSpecularCrescent(ctx, -16, -26, 6, 16, -0.3, 0.55);
+    // Sealed Sovereign Dread Eye & twin sentinel visor lenses
+    drawGlowingCore(ctx, 0, -2, 16.5, '#ff2a78', '#ffb8dc', INK_OUTLINE);
+    drawGlowingCore(ctx, -20, -28, 5.5, '#ff3b7c', '#ffd1e6', INK_OUTLINE);
+    drawGlowingCore(ctx, 20, -28, 5.5, '#ff3b7c', '#ffd1e6', INK_OUTLINE);
+    ctx.restore();
+    return;
+  }
+
+  if (key === 'boss_Boss4_form2') {
+    // Dungeon 5 Final Boss Form 2: Unchained Dread Core — shattered floating obsidian plates + blazing rift wings!
+    // Intense hyper-luminous dread aura behind shattered shell
+    const aura = ctx.createRadialGradient(0, 0, 12, 0, 0, 78);
+    aura.addColorStop(0, 'rgba(255, 82, 172, 0.72)');
+    aura.addColorStop(0.5, 'rgba(143, 39, 214, 0.36)');
+    aura.addColorStop(1, 'rgba(41, 9, 59, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, 0, 78, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Jagged crackling crimson-cyan energy wings bursting outward
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(s * 14, -22);
+      ctx.lineTo(s * 54, -64);
+      ctx.lineTo(s * 48, -24);
+      ctx.lineTo(s * 80, -18);
+      ctx.lineTo(s * 56, 12);
+      ctx.lineTo(s * 74, 48);
+      ctx.lineTo(s * 34, 34);
+      ctx.lineTo(s * 16, 52);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, s * 44, 0, 56, '#b8fcff', '#ff3b9a', '#630e5c'), INK_OUTLINE, 3.6);
+    }
+
+    // 4 fractured floating obsidian armor chunks blown outward from the core
+    const shards: readonly [number, number, number][] = [
+      [-46, -42, -0.45],
+      [46, -42, 0.45],
+      [-44, 44, -2.5],
+      [44, 44, 2.5],
+    ];
+    for (const [sx, sy, rot] of shards) {
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(rot);
+      ctx.beginPath();
+      ctx.moveTo(0, -18);
+      ctx.lineTo(18, 4);
+      ctx.lineTo(6, 18);
+      ctx.lineTo(-16, 10);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, 0, 0, 18, '#a675db', '#451d6e', '#1a072e'), INK_OUTLINE, 3.2);
+      ctx.restore();
+    }
+
+    // Jagged unchained crown spikes & fractured core cradle
+    ctx.beginPath();
+    ctx.moveTo(0, -76);
+    ctx.lineTo(14, -44);
+    ctx.lineTo(36, -54);
+    ctx.lineTo(28, -16);
+    ctx.lineTo(42, 16);
+    ctx.lineTo(16, 42);
+    ctx.lineTo(0, 70);
+    ctx.lineTo(-16, 42);
+    ctx.lineTo(-42, 16);
+    ctx.lineTo(-28, -16);
+    ctx.lineTo(-36, -54);
+    ctx.lineTo(-14, -44);
+    ctx.closePath();
+    drawInkPath(ctx, sunlitGradient(ctx, 0, 0, 62, '#ffbdf4', '#9e26b8', '#260738'), INK_OUTLINE, 4.2);
+
+    // Crackling cyan energy rift veins radiating from core
+    ctx.strokeStyle = '#8cf8ff';
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 18, Math.sin(a) * 18);
+      ctx.lineTo(Math.cos(a + 0.14) * 34, Math.sin(a + 0.14) * 34);
+      ctx.lineTo(Math.cos(a - 0.08) * 48, Math.sin(a - 0.08) * 48);
+      ctx.stroke();
+    }
+
+    // Exposed hyper-luminous Unchained Dread Core
+    drawGlowingCore(ctx, 0, 0, 21, '#ff175c', '#99fbff', INK_OUTLINE);
+    drawGlowingCore(ctx, -18, -26, 5.2, '#7ef5ff', '#ffffff', INK_OUTLINE);
+    drawGlowingCore(ctx, 18, -26, 5.2, '#7ef5ff', '#ffffff', INK_OUTLINE);
+    ctx.restore();
+    return;
+  }
+
+  if (key === 'boss_BossTrueLast') {
+    // Snow Peak True Final Boss: Primordial Astral Sovereign — transcendent celestial astrolabe & 8 crystal seraph blades
+    // Soft celestial snow-gold radiance
+    const halo = ctx.createRadialGradient(0, 0, 14, 0, 0, 80);
+    halo.addColorStop(0, 'rgba(255, 246, 196, 0.72)');
+    halo.addColorStop(0.55, 'rgba(130, 208, 255, 0.34)');
+    halo.addColorStop(1, 'rgba(72, 128, 214, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, 80, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Outer golden astral astrolabe halo ring with crisp ink rim & star ticks
+    ctx.strokeStyle = INK_OUTLINE;
+    ctx.lineWidth = 9.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 64, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#ffe57d';
+    ctx.lineWidth = 4.6;
+    ctx.stroke();
+
+    // 8 sculpted pearlescent-ice & royal-azure seraph wing blades
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+      const major = i % 2 === 0;
+      const tipR = major ? 78 : 66;
+      const midW = major ? 15 : 11;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(0, -24);
+      ctx.lineTo(midW, -tipR * 0.66);
+      ctx.lineTo(0, -tipR);
+      ctx.lineTo(-midW, -tipR * 0.66);
+      ctx.closePath();
+      drawInkPath(
+        ctx,
+        sunlitGradient(
+          ctx,
+          0,
+          -tipR * 0.6,
+          28,
+          '#ffffff',
+          major ? '#9ce0ff' : '#c9b3ff',
+          major ? '#3a6db3' : '#58449c',
+        ),
+        INK_OUTLINE,
+        3.2,
+      );
+      // Crisp sunlit left facet
+      ctx.beginPath();
+      ctx.moveTo(0, -tipR * 0.94);
+      ctx.lineTo(-midW * 0.72, -tipR * 0.65);
+      ctx.lineTo(0, -tipR * 0.42);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Inner filigree golden ring
+    ctx.strokeStyle = '#ffdf73';
+    ctx.lineWidth = 3.0;
+    ctx.beginPath();
+    ctx.arc(0, 0, 40, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Luminous alabaster-white celestial sanctum chassis
+    ctx.beginPath();
+    ctx.moveTo(0, -40);
+    ctx.bezierCurveTo(32, -30, 38, 12, 22, 34);
+    ctx.quadraticCurveTo(0, 46, -22, 34);
+    ctx.bezierCurveTo(-38, 12, -32, -30, 0, -40);
+    ctx.closePath();
+    drawInkPath(ctx, sunlitGradient(ctx, 0, 0, 42, '#ffffff', '#daf4ff', '#6da1d4'), INK_OUTLINE, 4.2);
+
+    // 4 orbiting golden astral star glyphs
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const gx = Math.cos(a) * 51;
+      const gy = Math.sin(a) * 51;
+      ctx.beginPath();
+      ctx.moveTo(gx, gy - 7);
+      ctx.lineTo(gx + 5, gy);
+      ctx.lineTo(gx, gy + 7);
+      ctx.lineTo(gx - 5, gy);
+      ctx.closePath();
+      drawInkPath(ctx, '#fff39e', INK_OUTLINE, 2.2);
+    }
+
+    drawSpecularCrescent(ctx, -12, -16, 6, 12, -0.45, 0.8);
+    // Radiant Primordial Golden-White Astral Core
+    drawGlowingCore(ctx, 0, -2, 17, '#ffcf38', '#ffffff', INK_OUTLINE);
+    ctx.restore();
+    return;
+  }
+
+  if (key === 'boss_MinibossScarabA') {
+    // Temple 1: Solar Scarab Guardian (sun-gold elytra + emerald solar gem)
     for (const s of [-1, 1]) {
       ctx.beginPath();
       ctx.moveTo(s * 14, -44);
@@ -1775,7 +2279,6 @@ function drawBossSprite(ctx: CanvasRenderingContext2D, w: number, h: number, key
       ctx.quadraticCurveTo(s * 22, -62, s * 8, -48);
       ctx.closePath();
       drawInkPath(ctx, '#fff0c2', INK_OUTLINE, 3.6);
-      // Radiant sun-wing elytra
       ctx.beginPath();
       ctx.moveTo(s * 6, -34);
       ctx.bezierCurveTo(s * 62, -26, s * 74, 24, s * 46, 56);
@@ -1783,11 +2286,10 @@ function drawBossSprite(ctx: CanvasRenderingContext2D, w: number, h: number, key
       ctx.closePath();
       drawInkPath(
         ctx,
-        sunlitGradient(ctx, s * 32, 10, 50, '#fff4cc', gemColors.trim, '#995c1e'),
+        sunlitGradient(ctx, s * 32, 10, 50, '#fff4cc', '#f2b84b', '#995c1e'),
         INK_OUTLINE,
         4.0,
       );
-      // Decorative wing gold rib
       ctx.strokeStyle = INK_OUTLINE;
       ctx.lineWidth = 2.4;
       ctx.beginPath();
@@ -1795,13 +2297,132 @@ function drawBossSprite(ctx: CanvasRenderingContext2D, w: number, h: number, key
       ctx.quadraticCurveTo(s * 42, 0, s * 48, 30);
       ctx.stroke();
     }
-    // Thoracic collar
     ctx.beginPath();
     ctx.ellipse(0, -30, 32, 20, 0, 0, Math.PI * 2);
     drawInkPath(ctx, sunlitGradient(ctx, 0, -30, 28, '#fff7dc', '#f0ba59', '#9e5d1f'), INK_OUTLINE, 3.8);
-    drawGlowingCore(ctx, 0, 8, 16, gemColors.core, gemColors.glow, INK_OUTLINE);
-    drawGlowingCore(ctx, -14, -36, 5.2, gemColors.core, gemColors.glow, INK_OUTLINE);
-    drawGlowingCore(ctx, 14, -36, 5.2, gemColors.core, gemColors.glow, INK_OUTLINE);
+    drawGlowingCore(ctx, 0, 8, 16, '#16b592', '#85ffdf', INK_OUTLINE);
+    drawGlowingCore(ctx, -14, -36, 5.2, '#16b592', '#85ffdf', INK_OUTLINE);
+    drawGlowingCore(ctx, 14, -36, 5.2, '#16b592', '#85ffdf', INK_OUTLINE);
+    ctx.restore();
+    return;
+  }
+
+  if (key === 'boss_MinibossScarabB') {
+    // Temple 2: Chrono Scarab Guardian — sleek turquoise & burnished-gold sundial scarab with crescent pincers
+    // Sweeping crescent-moon pincers & golden chrono-ring halo behind thorax
+    ctx.strokeStyle = INK_OUTLINE;
+    ctx.lineWidth = 7.2;
+    ctx.beginPath();
+    ctx.arc(0, 6, 56, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#f2d072';
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+
+    for (const s of [-1, 1]) {
+      // Elegant curved crescent-blade pincers
+      ctx.beginPath();
+      ctx.moveTo(s * 12, -40);
+      ctx.bezierCurveTo(s * 46, -48, s * 54, -74, s * 18, -76);
+      ctx.bezierCurveTo(s * 34, -66, s * 28, -52, s * 6, -46);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, s * 28, -60, 24, '#e6fcff', '#6bc9d6', '#216780'), INK_OUTLINE, 3.4);
+
+      // Swept elongated sundial wing elytra (teal-cerulean with gold clockwork rib)
+      ctx.beginPath();
+      ctx.moveTo(s * 8, -28);
+      ctx.bezierCurveTo(s * 56, -34, s * 76, 4, s * 64, 48);
+      ctx.bezierCurveTo(s * 44, 66, s * 18, 56, s * 8, 36);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, s * 36, 10, 48, '#d4fbff', '#4cb0c9', '#1c5373'), INK_OUTLINE, 4.0);
+
+      // Golden sundial arc inlay on wing
+      ctx.strokeStyle = '#ffe58f';
+      ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      ctx.arc(s * 10, 10, 36, s > 0 ? -0.75 : Math.PI - 0.9, s > 0 ? 0.9 : Math.PI + 0.75);
+      ctx.stroke();
+    }
+
+    // Burnished gold hourglass thoracic collar
+    ctx.beginPath();
+    ctx.moveTo(-34, -34);
+    ctx.lineTo(34, -34);
+    ctx.lineTo(22, -12);
+    ctx.lineTo(-22, -12);
+    ctx.closePath();
+    drawInkPath(ctx, sunlitGradient(ctx, 0, -24, 30, '#fff4cc', '#e8b351', '#8f551e'), INK_OUTLINE, 3.8);
+
+    // Central sapphire-aqua Chrono Core + hourglass bezel
+    ctx.beginPath();
+    ctx.moveTo(0, -16);
+    ctx.lineTo(22, 10);
+    ctx.lineTo(0, 44);
+    ctx.lineTo(-22, 10);
+    ctx.closePath();
+    drawInkPath(ctx, sunlitGradient(ctx, 0, 12, 28, '#fff4cc', '#d99e42', '#7a451a'), INK_OUTLINE, 3.2);
+    drawGlowingCore(ctx, 0, 10, 14.5, '#1c8ce8', '#9cf5ff', INK_OUTLINE);
+    drawGlowingCore(ctx, -16, -28, 4.8, '#26a8f5', '#b8f7ff', INK_OUTLINE);
+    drawGlowingCore(ctx, 16, -28, 4.8, '#26a8f5', '#b8f7ff', INK_OUTLINE);
+    ctx.restore();
+    return;
+  }
+
+  if (key === 'boss_MinibossScarabC') {
+    // Temple 3: Aegis Scarab Guardian — broad imperial shield-plated scarab with triple horned crest & amethyst core
+    // Triple-pronged imperial horned crown
+    ctx.beginPath();
+    ctx.moveTo(-24, -44);
+    ctx.lineTo(-34, -74);
+    ctx.lineTo(-12, -54);
+    ctx.lineTo(0, -78);
+    ctx.lineTo(12, -54);
+    ctx.lineTo(34, -74);
+    ctx.lineTo(24, -44);
+    ctx.closePath();
+    drawInkPath(ctx, sunlitGradient(ctx, 0, -60, 28, '#fff4cf', '#f0b248', '#8f4d1a'), INK_OUTLINE, 3.6);
+
+    // Broad overlapping double-layered Aegis shield wing plates
+    for (const s of [-1, 1]) {
+      // Lower wide shield skirt
+      ctx.beginPath();
+      ctx.moveTo(s * 10, -26);
+      ctx.lineTo(s * 72, -16);
+      ctx.bezierCurveTo(s * 78, 22, s * 56, 58, s * 14, 62);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, s * 42, 18, 52, '#f5d6ff', '#8f52ba', '#3b1963'), INK_OUTLINE, 4.2);
+
+      // Upper golden armored Aegis shoulder buckler
+      ctx.beginPath();
+      ctx.moveTo(s * 8, -32);
+      ctx.lineTo(s * 58, -22);
+      ctx.lineTo(s * 52, 22);
+      ctx.lineTo(s * 12, 30);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, s * 34, 0, 38, '#fff4cc', '#e8a642', '#8f4d19'), INK_OUTLINE, 3.4);
+
+      // Glowing emerald-teal guardian ward bar on shield plate
+      drawGlowingCore(ctx, s * 36, 0, 6.2, '#22d1a8', '#a3ffeb', INK_OUTLINE);
+    }
+
+    // Armored imperial head & central amethyst shield-core
+    ctx.beginPath();
+    ctx.ellipse(0, -32, 34, 20, 0, 0, Math.PI * 2);
+    drawInkPath(ctx, sunlitGradient(ctx, 0, -32, 32, '#fff5d6', '#eba846', '#944e1c'), INK_OUTLINE, 4.0);
+    ctx.beginPath();
+    ctx.moveTo(0, -16);
+    ctx.lineTo(26, 4);
+    ctx.lineTo(18, 44);
+    ctx.lineTo(0, 56);
+    ctx.lineTo(-18, 44);
+    ctx.lineTo(-26, 4);
+    ctx.closePath();
+    drawInkPath(ctx, sunlitGradient(ctx, 0, 18, 34, '#e8c4ff', '#7d3eb0', '#311457'), INK_OUTLINE, 3.6);
+
+    drawSpecularCrescent(ctx, -14, -36, 6, 4, -0.3, 0.7);
+    drawGlowingCore(ctx, 0, 12, 16, '#a642ff', '#f0b8ff', INK_OUTLINE);
+    drawGlowingCore(ctx, -15, -34, 5.2, '#22d1a8', '#a3ffeb', INK_OUTLINE);
+    drawGlowingCore(ctx, 15, -34, 5.2, '#22d1a8', '#a3ffeb', INK_OUTLINE);
     ctx.restore();
     return;
   }
@@ -1875,170 +2496,241 @@ function drawBossSprite(ctx: CanvasRenderingContext2D, w: number, h: number, key
     return;
   }
 
-  // Remaining named bosses with tailored silhouettes & palettes
-  const bossThemes: Record<
-    string,
-    { light: string; mid: string; shade: string; eye: string; glow: string; style: 'wing' | 'fortress' | 'emperor' | 'seraph' | 'shell' | 'slime' | 'wraith' }
-  > = {
-    boss_Boss2: { light: '#ffdbb8', mid: '#df5c46', shade: '#7a1f28', eye: '#ffe259', glow: '#ff9033', style: 'wing' },
-    boss_Boss3: { light: '#f5d99d', mid: '#c77f42', shade: '#6b361e', eye: '#ff4f33', glow: '#ffc247', style: 'fortress' },
-    boss_Boss4: { light: '#d6c2ff', mid: '#6e4ba3', shade: '#2c184d', eye: '#ff3b7c', glow: '#ffa6d4', style: 'emperor' },
-    boss_Boss4_form2: { light: '#ffb3f0', mid: '#8f27a8', shade: '#29093b', eye: '#ff1f5e', glow: '#7ef5ff', style: 'emperor' },
-    boss_BossTrueLast: { light: '#f2fbff', mid: '#78c5e8', shade: '#31588f', eye: '#ffe878', glow: '#ffffff', style: 'seraph' },
-    boss_MinibossSheller: { light: '#f2d9b8', mid: '#c96f53', shade: '#6e2c26', eye: '#59f2d8', glow: '#c2fff5', style: 'shell' },
-    boss_MinibossBlober: { light: '#d4f5ff', mid: '#6f7ee0', shade: '#333275', eye: '#ff5ce1', glow: '#99f5ff', style: 'slime' },
-    boss_MinibossDarkerA: { light: '#c4b3eb', mid: '#563e85', shade: '#201338', eye: '#ff3d6e', glow: '#ffb0c7', style: 'wraith' },
-    boss_MinibossDarkerB: { light: '#b8d0f2', mid: '#444b8f', shade: '#181a3d', eye: '#c45cff', glow: '#9ef2ff', style: 'wraith' },
-  };
-  const t = bossThemes[key] ?? bossThemes.boss_Boss2;
+  if (key === 'boss_MinibossSheller') {
+    // Beach Miniboss: Tide Sheller — giant armored coral-nautilus hermit king with serrated pincers & sea-pearl studs
+    // Armored crab walking legs poking beneath shell
+    for (const s of [-1, 1]) {
+      for (const ly of [-8, 14, 34]) {
+        ctx.beginPath();
+        ctx.moveTo(s * 42, ly);
+        ctx.quadraticCurveTo(s * 68, ly - 4, s * 74, ly + 12);
+        ctx.strokeStyle = INK_OUTLINE;
+        ctx.lineWidth = 8.5;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.strokeStyle = '#cf654c';
+        ctx.lineWidth = 3.8;
+        ctx.stroke();
+      }
+      // Giant serrated coral-and-cream pincer claws sweeping forward
+      ctx.beginPath();
+      ctx.moveTo(s * 24, -36);
+      ctx.bezierCurveTo(s * 66, -42, s * 64, -74, s * 32, -76);
+      ctx.lineTo(s * 34, -56);
+      ctx.lineTo(s * 20, -68);
+      ctx.quadraticCurveTo(s * 14, -50, s * 24, -36);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, s * 40, -56, 28, '#ffead4', '#e37759', '#822e2b'), INK_OUTLINE, 3.8);
+    }
 
-  if (t.style === 'wing') {
-    for (const s of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(s * 14, -44);
-      ctx.lineTo(s * 76, -12);
-      ctx.lineTo(s * 68, 38);
-      ctx.lineTo(s * 18, 22);
-      ctx.closePath();
-      drawInkPath(ctx, sunlitGradient(ctx, s * 40, 0, 56, t.light, t.mid, t.shade), INK_OUTLINE, 4.0);
-      drawGlowingCore(ctx, s * 44, 6, 8.5, t.eye, t.glow, INK_OUTLINE);
-    }
+    // Recessed dark armored face brow peeking out from front of shell
     ctx.beginPath();
-    ctx.moveTo(0, -64);
-    ctx.bezierCurveTo(32, -32, 34, 24, 18, 56);
-    ctx.lineTo(0, 44);
-    ctx.lineTo(-18, 56);
-    ctx.bezierCurveTo(-34, 24, -32, -32, 0, -64);
-    ctx.closePath();
-    drawInkPath(ctx, sunlitGradient(ctx, 0, 0, 56, t.light, t.mid, t.shade), INK_OUTLINE, 4.2);
-    drawGlowingCore(ctx, 0, -10, 15, t.eye, t.glow, INK_OUTLINE);
-  } else if (t.style === 'fortress') {
-    for (const [bx, by] of [
-      [-48, -36],
-      [48, -36],
-      [-48, 36],
-      [48, 36],
-    ]) {
-      ctx.beginPath();
-      ctx.roundRect(bx - 12, by - 16, 24, 32, 6);
-      drawInkPath(ctx, t.shade, INK_OUTLINE, 3.6);
-    }
+    ctx.ellipse(0, -34, 34, 20, 0, 0, Math.PI * 2);
+    drawInkPath(ctx, '#381d3d', INK_OUTLINE, 3.8);
+
+    // Massive whorled spiral terracotta-and-violet nautilus shell dome
     ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-      const x = Math.cos(a) * 64;
-      const y = Math.sin(a) * 64;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    drawInkPath(ctx, sunlitGradient(ctx, 0, 0, 64, t.light, t.mid, t.shade), INK_OUTLINE, 4.4);
-    ctx.beginPath();
-    ctx.arc(0, 0, 36, 0, Math.PI * 2);
-    drawInkPath(ctx, t.shade, INK_OUTLINE, 3.2);
-    drawGlowingCore(ctx, 0, 0, 17, t.eye, t.glow, INK_OUTLINE);
-  } else if (t.style === 'emperor') {
-    for (const s of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(s * 24, -54);
-      ctx.bezierCurveTo(s * 78, -46, s * 80, 26, s * 54, 58);
-      ctx.lineTo(s * 22, 34);
-      ctx.closePath();
-      drawInkPath(ctx, sunlitGradient(ctx, s * 46, 0, 56, t.light, t.mid, t.shade), INK_OUTLINE, 4.2);
-    }
-    // Crown horns
-    ctx.beginPath();
-    ctx.moveTo(-34, -44);
-    ctx.lineTo(-42, -74);
-    ctx.lineTo(-14, -56);
-    ctx.lineTo(0, -78);
-    ctx.lineTo(14, -56);
-    ctx.lineTo(42, -74);
-    ctx.lineTo(34, -44);
-    ctx.bezierCurveTo(46, 0, 42, 46, 0, 66);
-    ctx.bezierCurveTo(-42, 46, -46, 0, -34, -44);
-    ctx.closePath();
-    drawInkPath(ctx, sunlitGradient(ctx, 0, 0, 64, t.light, t.mid, t.shade), INK_OUTLINE, 4.4);
-    drawGlowingCore(ctx, 0, -4, 18, t.eye, t.glow, INK_OUTLINE);
-    drawGlowingCore(ctx, -20, -28, 6.2, t.eye, t.glow, INK_OUTLINE);
-    drawGlowingCore(ctx, 20, -28, 6.2, t.eye, t.glow, INK_OUTLINE);
-  } else if (t.style === 'seraph') {
-    // Celestial halo ring + 6 crystalline wing blades
-    ctx.strokeStyle = hexToRgbaCss('#ffe878', 0.88);
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.arc(0, 0, 66, 0, Math.PI * 2);
-    ctx.stroke();
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
-      ctx.save();
-      ctx.rotate(a);
-      ctx.beginPath();
-      ctx.moveTo(0, -26);
-      ctx.lineTo(14, -54);
-      ctx.lineTo(0, -76);
-      ctx.lineTo(-14, -54);
-      ctx.closePath();
-      drawInkPath(ctx, sunlitGradient(ctx, 0, -52, 26, t.light, t.mid, t.shade), INK_OUTLINE, 3.4);
-      ctx.restore();
-    }
-    ctx.beginPath();
-    ctx.arc(0, 0, 36, 0, Math.PI * 2);
-    drawInkPath(ctx, sunlitGradient(ctx, 0, 0, 36, '#ffffff', t.light, t.mid), INK_OUTLINE, 4.2);
-    drawGlowingCore(ctx, 0, 0, 17, t.eye, t.glow, INK_OUTLINE);
-  } else if (t.style === 'shell') {
-    // Armored hermit crab sheller with claws & spiral shell
-    for (const s of [-1, 1]) {
-      ctx.beginPath();
-      ctx.ellipse(s * 42, -46, 16, 22, s * -0.4, 0, Math.PI * 2);
-      drawInkPath(ctx, t.light, INK_OUTLINE, 3.8);
-    }
-    ctx.beginPath();
-    ctx.ellipse(0, 8, 62, 54, 0, 0, Math.PI * 2);
-    drawInkPath(ctx, sunlitGradient(ctx, 0, 8, 60, t.light, t.mid, t.shade), INK_OUTLINE, 4.4);
+    ctx.ellipse(0, 12, 62, 56, 0, 0, Math.PI * 2);
+    drawInkPath(ctx, sunlitGradient(ctx, -8, 6, 62, '#fae2c3', '#c96f53', '#52243b'), INK_OUTLINE, 4.4);
+
+    // Sculpted spiral rib bands
     ctx.strokeStyle = INK_OUTLINE;
-    ctx.lineWidth = 3.2;
+    ctx.lineWidth = 3.6;
     ctx.beginPath();
-    ctx.arc(0, 10, 38, 0.2, Math.PI * 1.6);
-    ctx.arc(0, 10, 20, 0.6, Math.PI * 1.8);
+    ctx.arc(0, 14, 44, 0.15, Math.PI * 1.55);
     ctx.stroke();
-    drawGlowingCore(ctx, -16, -34, 7.2, t.eye, t.glow, INK_OUTLINE);
-    drawGlowingCore(ctx, 16, -34, 7.2, t.eye, t.glow, INK_OUTLINE);
-  } else if (t.style === 'slime') {
     ctx.beginPath();
-    ctx.moveTo(0, -64);
-    ctx.bezierCurveTo(56, -60, 74, -10, 68, 34);
-    ctx.bezierCurveTo(60, 66, 24, 70, 0, 62);
-    ctx.bezierCurveTo(-24, 70, -60, 66, -68, 34);
-    ctx.bezierCurveTo(-74, -10, -56, -60, 0, -64);
-    ctx.closePath();
-    drawInkPath(ctx, sunlitGradient(ctx, 0, 0, 68, t.light, t.mid, t.shade), INK_OUTLINE, 4.4);
-    drawSpecularCrescent(ctx, -26, -28, 12, 20, -0.5, 0.78);
-    drawGlowingCore(ctx, -22, -8, 10, t.eye, t.glow, INK_OUTLINE);
-    drawGlowingCore(ctx, 22, -8, 10, t.eye, t.glow, INK_OUTLINE);
-    drawGlowingCore(ctx, 0, 22, 11, t.eye, t.glow, INK_OUTLINE);
-  } else {
-    // Abyssal wraith sentinel
-    for (const s of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(s * 16, -42);
-      ctx.bezierCurveTo(s * 74, -56, s * 78, 16, s * 44, 62);
-      ctx.quadraticCurveTo(s * 30, 16, s * 14, 18);
-      ctx.closePath();
-      drawInkPath(ctx, sunlitGradient(ctx, s * 40, 0, 56, t.light, t.mid, t.shade), INK_OUTLINE, 4.0);
+    ctx.arc(2, 14, 26, 0.45, Math.PI * 1.82);
+    ctx.stroke();
+
+    // Seafoam barnacle & glowing tide-pearl studs along ridge
+    for (const [px, py] of [
+      [-34, 2],
+      [34, 6],
+      [-20, 42],
+      [22, 40],
+      [0, 14],
+    ]) {
+      drawGlowingCore(ctx, px, py, px === 0 ? 9.5 : 5.0, '#26d4b8', '#b8fff3', INK_OUTLINE);
     }
-    ctx.beginPath();
-    ctx.moveTo(0, -66);
-    ctx.lineTo(32, -16);
-    ctx.lineTo(22, 54);
-    ctx.lineTo(0, 68);
-    ctx.lineTo(-22, 54);
-    ctx.lineTo(-32, -16);
-    ctx.closePath();
-    drawInkPath(ctx, sunlitGradient(ctx, 0, 0, 58, t.light, t.mid, t.shade), INK_OUTLINE, 4.2);
-    drawGlowingCore(ctx, 0, -14, 15, t.eye, t.glow, INK_OUTLINE);
+    drawSpecularCrescent(ctx, -24, -10, 10, 18, -0.5, 0.55);
+    // Twin luminous aqua tide-eyes under brow
+    drawGlowingCore(ctx, -15, -38, 6.8, '#3bf0d8', '#d9fff9', INK_OUTLINE);
+    drawGlowingCore(ctx, 15, -38, 6.8, '#3bf0d8', '#d9fff9', INK_OUTLINE);
+    ctx.restore();
+    return;
   }
 
+  if (key === 'boss_MinibossBlober') {
+    // Cave Miniboss: Cavern Blober — enormous glossy translucent amethyst-periwinkle jelly sovereign with suspended crystals
+    // Undulating glossy slime aura & trailing gel droplets
+    for (const [dx, dy, dr] of [
+      [-64, 34, 10],
+      [66, 26, 11],
+      [-46, 58, 9],
+      [48, 56, 8.5],
+      [0, 68, 9.5],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+      drawInkPath(ctx, sunlitGradient(ctx, dx, dy, dr, '#e6f5ff', '#7d7ee6', '#382a7a'), INK_OUTLINE, 3.0);
+    }
+
+    // Lush multi-lobed organic gelatinous slime silhouette
+    ctx.beginPath();
+    ctx.moveTo(0, -68);
+    ctx.bezierCurveTo(38, -70, 64, -40, 70, -4);
+    ctx.bezierCurveTo(76, 32, 56, 62, 26, 62);
+    ctx.bezierCurveTo(10, 68, -10, 68, -26, 62);
+    ctx.bezierCurveTo(-56, 62, -76, 32, -70, -4);
+    ctx.bezierCurveTo(-64, -40, -38, -70, 0, -68);
+    ctx.closePath();
+
+    const slimeGrad = ctx.createRadialGradient(-18, -26, 10, 0, 4, 76);
+    slimeGrad.addColorStop(0, '#eefaff');
+    slimeGrad.addColorStop(0.32, '#99b8ff');
+    slimeGrad.addColorStop(0.72, '#695cd4');
+    slimeGrad.addColorStop(1, '#2f1e6b');
+    drawInkPath(ctx, slimeGrad, INK_OUTLINE, 4.4);
+
+    // Suspended glowing cavern crystal shards & translucent bubbles inside the jelly
+    drawFacetedCrystalCluster(ctx, -34, 20, 0.36, '#ffd6ff', '#c95ce6', '#541a82', '#f2a6ff', [
+      { dx: 0, dy: 0, rot: -0.45, w: 30, h: 52 },
+    ]);
+    drawFacetedCrystalCluster(ctx, 36, 16, 0.34, '#d9ffff', '#4cd6f0', '#1c5d99', '#9ef7ff', [
+      { dx: 0, dy: 0, rot: 0.42, w: 28, h: 48 },
+    ]);
+    for (const [bx, by, br] of [
+      [-18, -42, 8.5],
+      [28, -32, 6.5],
+      [12, 42, 7.5],
+      [-28, 40, 5.5],
+    ]) {
+      ctx.fillStyle = 'rgba(232, 250, 255, 0.48)';
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Bold wet glossy specular crescents
+    drawSpecularCrescent(ctx, -28, -32, 13, 21, -0.52, 0.84);
+    drawSpecularCrescent(ctx, 22, -40, 6, 10, 0.4, 0.58);
+
+    // 3 expressive wide luminous cavern-slime eyes
+    drawGlowingCore(ctx, -24, -10, 10.5, '#ff47d4', '#b8fbff', INK_OUTLINE);
+    drawGlowingCore(ctx, 24, -10, 10.5, '#ff47d4', '#b8fbff', INK_OUTLINE);
+    drawGlowingCore(ctx, 0, 16, 12.0, '#ff47d4', '#fff0ff', INK_OUTLINE);
+    ctx.restore();
+    return;
+  }
+
+  if (key === 'boss_MinibossDarkerA') {
+    // Dungeon 5 Miniboss A: Umbral Sentinel Alpha — cloaked twin-scythe abyssal wraith guardian
+    // Swirling dark plum mist halo
+    const mist = ctx.createRadialGradient(0, 0, 14, 0, 0, 74);
+    mist.addColorStop(0, 'rgba(180, 66, 219, 0.42)');
+    mist.addColorStop(1, 'rgba(32, 19, 56, 0)');
+    ctx.fillStyle = mist;
+    ctx.beginPath();
+    ctx.arc(0, 0, 74, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sweeping jagged shadow-cloak cape wings & forward crescent scythes
+    for (const s of [-1, 1]) {
+      // Tattered shadow cape wing
+      ctx.beginPath();
+      ctx.moveTo(s * 16, -34);
+      ctx.bezierCurveTo(s * 68, -42, s * 80, 12, s * 62, 58);
+      ctx.lineTo(s * 42, 40);
+      ctx.lineTo(s * 30, 64);
+      ctx.lineTo(s * 14, 24);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, s * 44, 10, 56, '#876cb8', '#3c2566', '#160a29'), INK_OUTLINE, 4.0);
+
+      // Curved obsidian crimson-edged scythe arm reaching forward
+      ctx.beginPath();
+      ctx.moveTo(s * 24, -22);
+      ctx.bezierCurveTo(s * 66, -42, s * 58, -74, s * 16, -74);
+      ctx.quadraticCurveTo(s * 38, -58, s * 16, -34);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, s * 36, -50, 30, '#ffb8d0', '#a63368', '#360d2b'), INK_OUTLINE, 3.6);
+    }
+
+    // Pointed horned abyssal cowl & tapered phantom robe torso
+    ctx.beginPath();
+    ctx.moveTo(0, -68);
+    ctx.lineTo(30, -24);
+    ctx.lineTo(24, 44);
+    ctx.lineTo(0, 70);
+    ctx.lineTo(-24, 44);
+    ctx.lineTo(-30, -24);
+    ctx.closePath();
+    drawInkPath(ctx, sunlitGradient(ctx, 0, 0, 60, '#b59ee6', '#4d337d', '#1c0f33'), INK_OUTLINE, 4.2);
+
+    // Shadowed hood visor cavern & piercing crimson cyclops eye
+    ctx.beginPath();
+    ctx.ellipse(0, -16, 20, 18, 0, 0, Math.PI * 2);
+    drawInkPath(ctx, '#140821', INK_OUTLINE, 2.8);
+    drawGlowingCore(ctx, 0, -16, 13.5, '#ff265e', '#ffc2d6', INK_OUTLINE);
+    drawSpecularCrescent(ctx, -12, -38, 4.5, 10, -0.35, 0.55);
+    ctx.restore();
+    return;
+  }
+
+  // boss_MinibossDarkerB (and safe default): Umbral Sentinel Beta — split-crown indigo void-prism wraith with twin orbiting lanterns
+  const betaAura = ctx.createRadialGradient(0, 0, 12, 0, 0, 74);
+  betaAura.addColorStop(0, 'rgba(116, 186, 255, 0.42)');
+  betaAura.addColorStop(1, 'rgba(24, 26, 61, 0)');
+  ctx.fillStyle = betaAura;
+  ctx.beginPath();
+  ctx.arc(0, 0, 74, 0, Math.PI * 2);
+  ctx.fill();
+
+  for (const s of [-1, 1]) {
+    // Forked twin astral-lance wingblades
+    ctx.beginPath();
+    ctx.moveTo(s * 18, -32);
+    ctx.lineTo(s * 76, -46);
+    ctx.lineTo(s * 62, 6);
+    ctx.lineTo(s * 74, 46);
+    ctx.lineTo(s * 30, 32);
+    ctx.lineTo(s * 16, 14);
+    ctx.closePath();
+    drawInkPath(ctx, sunlitGradient(ctx, s * 46, 0, 56, '#9ec0f2', '#3f478f', '#151738'), INK_OUTLINE, 4.0);
+
+    // Floating orbiting void lantern orb flanking shoulder
+    ctx.beginPath();
+    ctx.arc(s * 56, -16, 12, 0, Math.PI * 2);
+    drawInkPath(ctx, '#201e4a', INK_OUTLINE, 3.0);
+    drawGlowingCore(ctx, s * 56, -16, 7.2, '#b04cff', '#99f5ff', INK_OUTLINE);
+  }
+
+  // Split twin-spire indigo obsidian prism chassis
+  ctx.beginPath();
+  ctx.moveTo(-26, -48);
+  ctx.lineTo(-16, -76);
+  ctx.lineTo(-4, -44);
+  ctx.lineTo(4, -44);
+  ctx.lineTo(16, -76);
+  ctx.lineTo(26, -48);
+  ctx.lineTo(34, 4);
+  ctx.lineTo(18, 54);
+  ctx.lineTo(0, 70);
+  ctx.lineTo(-18, 54);
+  ctx.lineTo(-34, 4);
+  ctx.closePath();
+  drawInkPath(ctx, sunlitGradient(ctx, 0, 0, 62, '#c7ddff', '#4b55a1', '#181a40'), INK_OUTLINE, 4.2);
+
+  // Split-diamond electric violet-cyan prism core
+  ctx.beginPath();
+  ctx.moveTo(0, -34);
+  ctx.lineTo(19, -4);
+  ctx.lineTo(0, 32);
+  ctx.lineTo(-19, -4);
+  ctx.closePath();
+  drawInkPath(ctx, sunlitGradient(ctx, 0, -2, 26, '#d9ffff', '#a65cff', '#3d1c7a'), INK_OUTLINE, 3.0);
+  drawGlowingCore(ctx, 0, -4, 12.5, '#b84dff', '#a3f8ff', INK_OUTLINE);
+  drawSpecularCrescent(ctx, -14, -22, 4.5, 11, -0.3, 0.62);
   ctx.restore();
 }
 
@@ -2684,6 +3376,721 @@ function drawPropSprite(
       drawSpecularCrescent(ctx, cx - 16, cy - 16, 10, 5, -0.4, 0.52);
       break;
     }
+
+    case 'prop_snow_pine': {
+      // Alpine storybook snow-laden evergreen pine with 3 scalloped frosted tiers
+      ctx.beginPath();
+      ctx.roundRect(cx - 12, cy + 38, 24, 30, 5);
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy + 52, 22, '#a67652', '#704731', '#3b2017'), INK_OUTLINE, 3.4);
+
+      const tiers: readonly { y: number; halfW: number; h: number }[] = [
+        { y: cy + 36, halfW: 52, h: 48 },
+        { y: cy + 6, halfW: 43, h: 44 },
+        { y: cy - 22, halfW: 32, h: 46 },
+      ];
+      for (const tier of tiers) {
+        // Evergreen bough tier
+        ctx.beginPath();
+        ctx.moveTo(cx, tier.y - tier.h);
+        ctx.bezierCurveTo(cx + tier.halfW * 0.58, tier.y - tier.h * 0.45, cx + tier.halfW, tier.y - 8, cx + tier.halfW, tier.y);
+        ctx.quadraticCurveTo(cx + tier.halfW * 0.48, tier.y + 12, cx, tier.y + 6);
+        ctx.quadraticCurveTo(cx - tier.halfW * 0.48, tier.y + 12, cx - tier.halfW, tier.y);
+        ctx.bezierCurveTo(cx - tier.halfW, tier.y - 8, cx - tier.halfW * 0.58, tier.y - tier.h * 0.45, cx, tier.y - tier.h);
+        ctx.closePath();
+        drawInkPath(ctx, sunlitGradient(ctx, cx, tier.y - tier.h * 0.4, tier.halfW, '#8fd1c8', '#488d94', '#244d5c'), INK_OUTLINE, 3.8);
+
+        // Thick sunlit cream-white snow cap draped over upper boughs
+        ctx.beginPath();
+        ctx.moveTo(cx, tier.y - tier.h + 1);
+        ctx.bezierCurveTo(cx + tier.halfW * 0.45, tier.y - tier.h * 0.55, cx + tier.halfW * 0.82, tier.y - 16, cx + tier.halfW * 0.82, tier.y - 10);
+        ctx.quadraticCurveTo(cx + tier.halfW * 0.35, tier.y - 2, cx, tier.y - 10);
+        ctx.quadraticCurveTo(cx - tier.halfW * 0.35, tier.y - 2, cx - tier.halfW * 0.82, tier.y - 10);
+        ctx.bezierCurveTo(cx - tier.halfW * 0.82, tier.y - 16, cx - tier.halfW * 0.45, tier.y - tier.h * 0.55, cx, tier.y - tier.h + 1);
+        ctx.closePath();
+        drawInkPath(ctx, sunlitGradient(ctx, cx, tier.y - tier.h * 0.5, tier.halfW * 0.7, '#ffffff', '#e6f4fc', '#aecde6'), INK_OUTLINE, 2.4);
+      }
+      drawSpecularCrescent(ctx, cx - 10, cy - 42, 4.5, 9, -0.35, 0.78);
+      break;
+    }
+
+    case 'prop_ice_crystal': {
+      // Glacial frost spire cluster with arctic cyan-white specular facets & cold mist halo
+      drawFacetedCrystalCluster(ctx, cx, cy + 6, 1.12, '#ffffff', '#8fe6ff', '#2c6fa8', '#c7f7ff', [
+        { dx: -22, dy: 12, rot: -0.36, w: 24, h: 58 },
+        { dx: 22, dy: 10, rot: 0.32, w: 22, h: 52 },
+        { dx: -6, dy: -6, rot: -0.06, w: 34, h: 86 },
+        { dx: 10, dy: 18, rot: 0.18, w: 18, h: 38 },
+      ]);
+      break;
+    }
+
+    case 'prop_desert_obelisk': {
+      // Sun-baked carved sandstone obelisk with gilded sun-glyph inlay & stepped plinth
+      ctx.beginPath();
+      ctx.roundRect(cx - 34, cy + 44, 68, 22, 6);
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy + 54, 36, '#f5d89e', '#c98c4d', '#7d4425'), INK_OUTLINE, 3.8);
+      // Tapered sandstone obelisk shaft + pyramidion tip
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 68);
+      ctx.lineTo(cx + 22, cy - 38);
+      ctx.lineTo(cx + 27, cy + 46);
+      ctx.lineTo(cx - 27, cy + 46);
+      ctx.lineTo(cx - 22, cy - 38);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy, 56, '#fce6b3', '#d99852', '#8a4c28'), INK_OUTLINE, 4.0);
+      // Sunlit pyramidion cap facet
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 68);
+      ctx.lineTo(cx + 22, cy - 38);
+      ctx.lineTo(cx, cy - 32);
+      ctx.lineTo(cx - 22, cy - 38);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy - 50, 22, '#fff5cc', '#f0b848', '#a66220'), INK_OUTLINE, 2.8);
+      // Center ridge & carved golden hieroglyph sun-dial bars
+      ctx.strokeStyle = hexToRgbaCss(INK_OUTLINE, 0.45);
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 32);
+      ctx.lineTo(cx, cy + 42);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffdf78';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      for (const gy of [-14, 4, 22]) {
+        ctx.beginPath();
+        ctx.moveTo(cx - 12, cy + gy);
+        ctx.lineTo(cx + 12, cy + gy);
+        ctx.stroke();
+      }
+      drawGlowingCore(ctx, cx, cy - 22, 5.5, '#ffad26', '#fff299', INK_OUTLINE);
+      break;
+    }
+
+    case 'prop_cactus': {
+      // Plump storybook ribbed saguaro cactus with sunlit jade-lime highlights & coral desert blossom
+      // Left and right curved arms
+      ctx.beginPath();
+      ctx.moveTo(cx - 14, cy + 6);
+      ctx.quadraticCurveTo(cx - 38, cy + 6, cx - 36, cy - 22);
+      ctx.arc(cx - 28, cy - 22, 8, Math.PI, 0);
+      ctx.quadraticCurveTo(cx - 20, cy - 6, cx - 12, cy - 8);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, cx - 28, cy - 8, 22, '#a8e36d', '#5aa64b', '#2b6133'), INK_OUTLINE, 3.6);
+
+      ctx.beginPath();
+      ctx.moveTo(cx + 14, cy + 16);
+      ctx.quadraticCurveTo(cx + 38, cy + 16, cx + 36, cy - 10);
+      ctx.arc(cx + 28, cy - 10, 8, 0, Math.PI, true);
+      ctx.quadraticCurveTo(cx + 20, cy + 4, cx + 12, cy + 2);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, cx + 28, cy + 4, 22, '#9cd966', '#4e9643', '#27592f'), INK_OUTLINE, 3.6);
+
+      // Main ribbed vertical saguaro trunk
+      ctx.beginPath();
+      ctx.roundRect(cx - 17, cy - 48, 34, 102, 17);
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy, 44, '#b5eb78', '#5eab4c', '#2b6333'), INK_OUTLINE, 3.8);
+      // Soft vertical gouache ribs
+      ctx.strokeStyle = hexToRgbaCss('#24542d', 0.55);
+      ctx.lineWidth = 2.0;
+      for (const rx of [-6, 6]) {
+        ctx.beginPath();
+        ctx.moveTo(cx + rx, cy - 38);
+        ctx.lineTo(cx + rx, cy + 44);
+        ctx.stroke();
+      }
+      drawSpecularCrescent(ctx, cx - 7, cy - 24, 3.5, 14, -0.1, 0.58);
+      // Vibrant coral-pink desert crown blossom
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(a) * 7, cy - 50 + Math.sin(a) * 5.5, 5.5, 0, Math.PI * 2);
+        drawInkPath(ctx, '#ff738f', INK_OUTLINE, 2.0);
+      }
+      ctx.beginPath();
+      ctx.arc(cx, cy - 50, 4.5, 0, Math.PI * 2);
+      drawInkPath(ctx, '#ffe266', INK_OUTLINE, 1.8);
+      break;
+    }
+
+    case 'prop_coral_pillar': {
+      // Sunken City sea-stone column encrusted with peach-pink branching coral fans & seafoam algae
+      ctx.beginPath();
+      ctx.roundRect(cx - 32, cy + 42, 64, 20, 7);
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy + 52, 32, '#a8d9cc', '#609991', '#2e595c'), INK_OUTLINE, 3.6);
+      ctx.beginPath();
+      ctx.roundRect(cx - 22, cy - 42, 44, 88, 8);
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy, 42, '#c2e6d9', '#6ca89e', '#326166'), INK_OUTLINE, 3.8);
+      // Branching storybook coral fans clinging to the stone
+      for (const [bx, by, s] of [
+        [-22, -16, -1],
+        [20, 8, 1],
+        [-10, -48, -1],
+      ]) {
+        ctx.beginPath();
+        ctx.moveTo(cx + bx, cy + by + 10);
+        ctx.quadraticCurveTo(cx + bx + s * 22, cy + by - 2, cx + bx + s * 20, cy + by - 20);
+        ctx.quadraticCurveTo(cx + bx + s * 10, cy + by - 14, cx + bx + s * 6, cy + by - 24);
+        ctx.quadraticCurveTo(cx + bx - s * 4, cy + by - 10, cx + bx, cy + by + 10);
+        ctx.closePath();
+        drawInkPath(ctx, sunlitGradient(ctx, cx + bx + s * 8, cy + by - 8, 18, '#ffc7c2', '#f2727d', '#9e3148'), INK_OUTLINE, 2.8);
+      }
+      drawGlowingCore(ctx, cx, cy - 12, 6.2, '#42ebd0', '#c7fff6', INK_OUTLINE);
+      drawSpecularCrescent(ctx, cx - 10, cy - 22, 4, 12, -0.15, 0.55);
+      break;
+    }
+
+    case 'prop_scrap_gear': {
+      // Junkyard heavy rusted iron & burnished brass cogwheel with bolted spokes
+      const teeth = 10;
+      const rOuter = 54;
+      const rInner = 42;
+      ctx.beginPath();
+      for (let i = 0; i < teeth; i++) {
+        const a0 = (i / teeth) * Math.PI * 2;
+        const a1 = ((i + 0.35) / teeth) * Math.PI * 2;
+        const a2 = ((i + 0.5) / teeth) * Math.PI * 2;
+        const a3 = ((i + 0.85) / teeth) * Math.PI * 2;
+        if (i === 0) ctx.moveTo(cx + Math.cos(a0) * rInner, cy + Math.sin(a0) * rInner);
+        ctx.lineTo(cx + Math.cos(a0) * rOuter, cy + Math.sin(a0) * rOuter);
+        ctx.lineTo(cx + Math.cos(a1) * rOuter, cy + Math.sin(a1) * rOuter);
+        ctx.lineTo(cx + Math.cos(a2) * rInner, cy + Math.sin(a2) * rInner);
+        ctx.lineTo(cx + Math.cos(a3) * rInner, cy + Math.sin(a3) * rInner);
+      }
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy, 54, '#e3b27d', '#a66544', '#522c23'), INK_OUTLINE, 3.8);
+
+      // Recessed center ring & 4 heavy spokes
+      ctx.beginPath();
+      ctx.arc(cx, cy, 29, 0, Math.PI * 2);
+      drawInkPath(ctx, '#422520', INK_OUTLINE, 3.0);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        ctx.strokeStyle = INK_OUTLINE;
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(a) * 29, cy + Math.sin(a) * 29);
+        ctx.stroke();
+        ctx.strokeStyle = '#c48354';
+        ctx.lineWidth = 5;
+        ctx.stroke();
+      }
+      // Brass center axle hub + bolts
+      ctx.beginPath();
+      ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy, 14, '#f5d293', '#bf7c43', '#663822'), INK_OUTLINE, 3.2);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(a) * 36, cy + Math.sin(a) * 36, 3.4, 0, Math.PI * 2);
+        drawInkPath(ctx, '#f7dca6', INK_OUTLINE, 1.6);
+      }
+      drawSpecularCrescent(ctx, cx - 18, cy - 22, 8, 4, -0.5, 0.55);
+      break;
+    }
+
+    case 'prop_swamp_lantern': {
+      // Mossy crooked swamp-wood post hanging a glowing willow-wisp glass lantern
+      // Ambient swamp-firefly lantern glow
+      const glow = ctx.createRadialGradient(cx + 14, cy - 6, 4, cx + 14, cy - 6, 42);
+      glow.addColorStop(0, 'rgba(184, 255, 130, 0.65)');
+      glow.addColorStop(0.5, 'rgba(104, 224, 128, 0.25)');
+      glow.addColorStop(1, 'rgba(104, 224, 128, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx + 14, cy - 6, 42, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crooked gnarled wooden shepherd hook post
+      ctx.beginPath();
+      ctx.moveTo(cx - 14, cy + 62);
+      ctx.bezierCurveTo(cx - 18, cy + 10, cx - 22, cy - 48, cx - 6, cy - 58);
+      ctx.quadraticCurveTo(cx + 12, cy - 66, cx + 18, cy - 46);
+      ctx.strokeStyle = INK_OUTLINE;
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.strokeStyle = '#7d573c';
+      ctx.lineWidth = 7.5;
+      ctx.stroke();
+
+      // Hanging chain & wrought-iron lantern cap
+      ctx.strokeStyle = INK_OUTLINE;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(cx + 14, cy - 44);
+      ctx.lineTo(cx + 14, cy - 26);
+      ctx.stroke();
+
+      // Glowing glass lantern cage
+      ctx.beginPath();
+      ctx.roundRect(cx, cy - 22, 28, 34, 9);
+      drawInkPath(ctx, sunlitGradient(ctx, cx + 14, cy - 5, 22, '#f7ffbd', '#94eb68', '#2c8556'), INK_OUTLINE, 3.4);
+      drawGlowingCore(ctx, cx + 14, cy - 6, 7.5, '#c4ff59', '#ffffff', INK_OUTLINE);
+      // Lantern iron hood & base
+      ctx.beginPath();
+      ctx.moveTo(cx - 4, cy - 20);
+      ctx.lineTo(cx + 14, cy - 32);
+      ctx.lineTo(cx + 32, cy - 20);
+      ctx.closePath();
+      drawInkPath(ctx, '#474f52', INK_OUTLINE, 3.0);
+      ctx.beginPath();
+      ctx.roundRect(cx - 2, cy + 10, 32, 8, 3);
+      drawInkPath(ctx, '#474f52', INK_OUTLINE, 2.8);
+      // Moss tuft at base of post
+      ctx.beginPath();
+      ctx.ellipse(cx - 14, cy + 58, 20, 9, 0, 0, Math.PI * 2);
+      drawInkPath(ctx, '#689e47', INK_OUTLINE, 2.8);
+      break;
+    }
+
+    case 'prop_obsidian_monolith': {
+      // Towering faceted Abyss/Dungeon5 volcanic obsidian monolith etched with pulsing magenta-violet runes
+      const aura = ctx.createRadialGradient(cx, cy - 6, 8, cx, cy - 6, 56);
+      aura.addColorStop(0, 'rgba(196, 82, 255, 0.42)');
+      aura.addColorStop(1, 'rgba(72, 24, 112, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(cx, cy - 6, 56, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Stepped volcanic plinth
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 56, 38, 16, 0, 0, Math.PI * 2);
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy + 56, 36, '#69538c', '#372454', '#160b26'), INK_OUTLINE, 3.8);
+
+      // Tall jagged faceted obsidian slab
+      ctx.beginPath();
+      ctx.moveTo(cx - 4, cy - 72);
+      ctx.lineTo(cx + 28, cy - 36);
+      ctx.lineTo(cx + 32, cy + 52);
+      ctx.lineTo(cx - 30, cy + 52);
+      ctx.lineTo(cx - 34, cy - 24);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy, 62, '#8d6eb8', '#422a66', '#160a29'), INK_OUTLINE, 4.2);
+
+      // Sunlit left bevel facet
+      ctx.beginPath();
+      ctx.moveTo(cx - 4, cy - 68);
+      ctx.lineTo(cx - 31, cy - 23);
+      ctx.lineTo(cx - 28, cy + 48);
+      ctx.lineTo(cx - 6, cy + 48);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(204, 179, 255, 0.22)';
+      ctx.fill();
+
+      // Glowing magenta-violet vertical abyssal rune sigil
+      ctx.strokeStyle = '#e078ff';
+      ctx.lineWidth = 3.4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 42);
+      ctx.lineTo(cx + 12, cy - 22);
+      ctx.lineTo(cx, cy - 2);
+      ctx.lineTo(cx - 12, cy - 22);
+      ctx.closePath();
+      ctx.moveTo(cx, cy - 2);
+      ctx.lineTo(cx, cy + 34);
+      ctx.moveTo(cx - 11, cy + 16);
+      ctx.lineTo(cx + 11, cy + 16);
+      ctx.stroke();
+      drawGlowingCore(ctx, cx, cy - 22, 6.2, '#d93dff', '#ffd1ff', INK_OUTLINE);
+      break;
+    }
+
+    case 'prop_void_rift': {
+      // Swirling dimensional Void fissure with dark plum abyss center, magenta arcs & floating shards
+      const outer = ctx.createRadialGradient(cx, cy, 8, cx, cy, 68);
+      outer.addColorStop(0, '#120624');
+      outer.addColorStop(0.32, '#4a177a');
+      outer.addColorStop(0.62, '#b83df2');
+      outer.addColorStop(0.86, 'rgba(130, 62, 232, 0.25)');
+      outer.addColorStop(1, 'rgba(42, 16, 82, 0)');
+      ctx.fillStyle = outer;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 68, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Jagged dimensional tear silhouette
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 58);
+      ctx.bezierCurveTo(cx + 26, cy - 28, cx + 32, cy + 28, cx, cy + 58);
+      ctx.bezierCurveTo(cx - 32, cy + 28, cx - 26, cy - 28, cx, cy - 58);
+      ctx.closePath();
+      drawInkPath(ctx, '#160729', '#e58cff', 3.4);
+
+      // Swirling lavender-cyan rift arcs
+      for (let i = 0; i < 4; i++) {
+        const baseA = (i / 4) * Math.PI * 2;
+        ctx.strokeStyle = i % 2 === 0 ? '#f0a6ff' : '#85e8ff';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        for (let t = 0; t <= 18; t++) {
+          const f = t / 18;
+          const a = baseA + f * Math.PI * 1.45;
+          const r = 10 + f * 44;
+          const px = cx + Math.cos(a) * r;
+          const py = cy + Math.sin(a) * r;
+          if (t === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+      // Orbiting fractured void chips
+      for (const [vx, vy] of [
+        [-42, -26],
+        [44, -18],
+        [-38, 32],
+        [36, 36],
+      ]) {
+        ctx.beginPath();
+        ctx.moveTo(cx + vx, cy + vy - 7);
+        ctx.lineTo(cx + vx + 7, cy + vy + 2);
+        ctx.lineTo(cx + vx - 2, cy + vy + 8);
+        ctx.lineTo(cx + vx - 7, cy + vy);
+        ctx.closePath();
+        drawInkPath(ctx, '#7b40b8', INK_OUTLINE, 2.2);
+      }
+      drawGlowingCore(ctx, cx, cy, 8.5, '#ff47d4', '#d4faff', INK_OUTLINE);
+      break;
+    }
+
+    case 'prop_race_gate': {
+      // Celebratory storybook Race checkpoint archway with twin brass-teal pylons, fluttering pennants & speed chevron
+      // Glowing cyan-gold finish-line beam across threshold
+      const beam = ctx.createLinearGradient(cx - 56, cy, cx + 56, cy);
+      beam.addColorStop(0, 'rgba(92, 232, 241, 0.12)');
+      beam.addColorStop(0.5, 'rgba(255, 224, 102, 0.55)');
+      beam.addColorStop(1, 'rgba(92, 232, 241, 0.12)');
+      ctx.fillStyle = beam;
+      ctx.fillRect(cx - 54, cy - 18, 108, 42);
+
+      // Overhead arched racing banner ribbon
+      ctx.beginPath();
+      ctx.moveTo(cx - 58, cy - 26);
+      ctx.quadraticCurveTo(cx, cy - 64, cx + 58, cy - 26);
+      ctx.lineTo(cx + 58, cy - 8);
+      ctx.quadraticCurveTo(cx, cy - 44, cx - 58, cy - 8);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy - 36, 56, '#fff4bd', '#f5b83d', '#ba6620'), INK_OUTLINE, 3.6);
+
+      // Crisp speed chevrons painted on banner
+      ctx.strokeStyle = '#189e94';
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const ox of [-18, 0, 18]) {
+        ctx.beginPath();
+        ctx.moveTo(cx + ox - 5, cy - 36);
+        ctx.lineTo(cx + ox + 4, cy - 29);
+        ctx.lineTo(cx + ox - 5, cy - 22);
+        ctx.stroke();
+      }
+
+      // Twin side pylons + fluttering teal pennants
+      for (const s of [-1, 1]) {
+        const px = cx + s * 58;
+        ctx.beginPath();
+        ctx.roundRect(px - 14, cy - 32, 28, 86, 8);
+        drawInkPath(ctx, sunlitGradient(ctx, px, cy + 10, 38, '#f5ebd0', '#d1b588', '#7d6245'), INK_OUTLINE, 3.8);
+        // Fluttering pennant flag
+        ctx.beginPath();
+        ctx.moveTo(px, cy - 58);
+        ctx.lineTo(px + s * 22, cy - 48);
+        ctx.lineTo(px, cy - 36);
+        ctx.closePath();
+        drawInkPath(ctx, '#30c7a3', INK_OUTLINE, 2.6);
+        drawGlowingCore(ctx, px, cy - 26, 7.2, '#2cd4c2', '#c7fff6', INK_OUTLINE);
+      }
+      break;
+    }
+
+    case 'prop_race_torch': {
+      // Carved brass-and-stone race brazier torch crowned with vibrant sunlit orange-gold flame plume
+      const halo = ctx.createRadialGradient(cx, cy - 26, 4, cx, cy - 26, 40);
+      halo.addColorStop(0, 'rgba(255, 198, 72, 0.72)');
+      halo.addColorStop(0.55, 'rgba(255, 108, 38, 0.25)');
+      halo.addColorStop(1, 'rgba(255, 108, 38, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, cy - 26, 40, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Stone pedestal & flared brass brazier bowl
+      ctx.beginPath();
+      ctx.roundRect(cx - 22, cy + 36, 44, 22, 6);
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy + 46, 24, '#d9c7a8', '#9c866d', '#54463d'), INK_OUTLINE, 3.4);
+      ctx.beginPath();
+      ctx.roundRect(cx - 12, cy + 6, 24, 34, 4);
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy + 22, 20, '#e6cc9e', '#ab8a5b', '#5e452e'), INK_OUTLINE, 3.4);
+      ctx.beginPath();
+      ctx.moveTo(cx - 28, cy - 8);
+      ctx.lineTo(cx + 28, cy - 8);
+      ctx.lineTo(cx + 18, cy + 12);
+      ctx.lineTo(cx - 18, cy + 12);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy + 2, 24, '#fae09e', '#cf8638', '#753d1c'), INK_OUTLINE, 3.6);
+
+      // Painterly sculpted flame tongue
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 60);
+      ctx.bezierCurveTo(cx + 22, cy - 36, cx + 26, cy - 12, cx + 14, cy - 6);
+      ctx.quadraticCurveTo(cx, cy + 2, cx - 14, cy - 6);
+      ctx.bezierCurveTo(cx - 26, cy - 12, cx - 22, cy - 36, cx, cy - 60);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy - 30, 28, '#fff8bf', '#ff9b2e', '#d93a1e'), INK_OUTLINE, 3.2);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 42);
+      ctx.bezierCurveTo(cx + 10, cy - 26, cx + 10, cy - 12, cx, cy - 10);
+      ctx.bezierCurveTo(cx - 10, cy - 12, cx - 10, cy - 26, cx, cy - 42);
+      ctx.closePath();
+      ctx.fillStyle = '#fffef0';
+      ctx.fill();
+      break;
+    }
+
+    case 'prop_arena_pedestal': {
+      // CaveArena carved dark-basalt & gold gladiator trophy pedestal with laurel relief & battle crest
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 44, 48, 18, 0, 0, Math.PI * 2);
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy + 44, 46, '#9c867e', '#5e4c49', '#2b2022'), INK_OUTLINE, 4.0);
+      // Tapered basalt altar body
+      ctx.beginPath();
+      ctx.moveTo(cx - 34, cy - 28);
+      ctx.lineTo(cx + 34, cy - 28);
+      ctx.lineTo(cx + 42, cy + 42);
+      ctx.lineTo(cx - 42, cy + 42);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy + 8, 44, '#b39a8e', '#6e5752', '#362628'), INK_OUTLINE, 4.0);
+      // Gilded top crown slab
+      ctx.beginPath();
+      ctx.roundRect(cx - 44, cy - 46, 88, 22, 8);
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy - 35, 42, '#fff0b8', '#e3a642', '#8a4c1d'), INK_OUTLINE, 3.8);
+      // Golden laurel ring & crimson arena emblem on front face
+      ctx.strokeStyle = '#ffdb78';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 8, 19, 0.25, Math.PI - 0.25);
+      ctx.stroke();
+      drawGlowingCore(ctx, cx, cy + 6, 9.5, '#ff4757', '#ffe285', INK_OUTLINE);
+      drawSpecularCrescent(ctx, cx - 22, cy - 38, 12, 3.5, -0.1, 0.65);
+      break;
+    }
+
+    case 'prop_medal_hitless': {
+      // Radiant winged golden-rose Hitless Arena Medal (perfect clear trophy crest)
+      const glow = ctx.createRadialGradient(cx, cy, 6, cx, cy, 46);
+      glow.addColorStop(0, 'rgba(255, 232, 118, 0.72)');
+      glow.addColorStop(0.6, 'rgba(255, 130, 165, 0.24)');
+      glow.addColorStop(1, 'rgba(255, 130, 165, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Twin sculpted golden wings flanking the medal
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(cx + s * 14, cy - 8);
+        ctx.bezierCurveTo(cx + s * 42, cy - 26, cx + s * 48, cy + 2, cx + s * 34, cy + 20);
+        ctx.quadraticCurveTo(cx + s * 22, cy + 16, cx + s * 14, cy + 12);
+        ctx.closePath();
+        drawInkPath(ctx, sunlitGradient(ctx, cx + s * 28, cy, 22, '#fff9d6', '#f2bd46', '#9e5819'), INK_OUTLINE, 3.0);
+      }
+
+      // Octagonal jeweled medal medallion
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        const rx = cx + Math.cos(a) * 28;
+        const ry = cy + Math.sin(a) * 28;
+        if (i === 0) ctx.moveTo(rx, ry);
+        else ctx.lineTo(rx, ry);
+      }
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy, 28, '#fff7cc', '#f0ae38', '#994f18'), INK_OUTLINE, 3.6);
+
+      // Inner jeweled ruby-rose Hitless Heart emblem
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + 15);
+      ctx.bezierCurveTo(cx + 18, cy + 4, cx + 19, cy - 13, cx + 8, cy - 14);
+      ctx.bezierCurveTo(cx + 2, cy - 15, cx, cy - 8, cx, cy - 5);
+      ctx.bezierCurveTo(cx, cy - 8, cx - 2, cy - 15, cx - 8, cy - 14);
+      ctx.bezierCurveTo(cx - 19, cy - 13, cx - 18, cy + 4, cx, cy + 15);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy, 16, '#ffd1de', '#f53b68', '#8f1234'), INK_OUTLINE, 2.6);
+      drawSpecularCrescent(ctx, cx - 7, cy - 7, 3.2, 4.8, -0.45, 0.88);
+      break;
+    }
+
+    case 'prop_tombstone': {
+      // Cemetery weathered arched mossy slate headstone with carved sun-emblem & crack lines
+      ctx.beginPath();
+      ctx.roundRect(cx - 34, cy + 38, 68, 18, 6);
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy + 46, 32, '#8b9996', '#556363', '#2c3638'), INK_OUTLINE, 3.6);
+      // Arched weathered slate stone
+      ctx.beginPath();
+      ctx.moveTo(cx - 28, cy + 40);
+      ctx.lineTo(cx - 26, cy - 16);
+      ctx.arc(cx, cy - 16, 26, Math.PI, 0);
+      ctx.lineTo(cx + 28, cy + 40);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy, 46, '#b0bfbc', '#6e7e7d', '#384447'), INK_OUTLINE, 3.8);
+      // Carved worn cross/sun crest & diagonal crack
+      ctx.strokeStyle = hexToRgbaCss(INK_OUTLINE, 0.65);
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy - 14, 10, 0, Math.PI * 2);
+      ctx.moveTo(cx, cy - 4);
+      ctx.lineTo(cx, cy + 20);
+      ctx.moveTo(cx - 10, cy + 6);
+      ctx.lineTo(cx + 10, cy + 6);
+      ctx.moveTo(cx + 12, cy - 34);
+      ctx.lineTo(cx + 20, cy - 22);
+      ctx.lineTo(cx + 14, cy - 12);
+      ctx.stroke();
+      // Moss cap & grass tuft
+      ctx.beginPath();
+      ctx.ellipse(cx - 14, cy - 34, 13, 6.5, -0.35, 0, Math.PI * 2);
+      drawInkPath(ctx, '#689c6a', INK_OUTLINE, 2.2);
+      ctx.beginPath();
+      ctx.ellipse(cx + 24, cy + 44, 12, 6, 0.15, 0, Math.PI * 2);
+      drawInkPath(ctx, '#588c5c', INK_OUTLINE, 2.2);
+      break;
+    }
+
+    case 'prop_ancient_tree': {
+      // Forest WakeUpTree landmark: towering gnarled warm-bark guardian trunk, lush emerald canopy & sleepy eyes
+      // Spreading root base & gnarled trunk
+      ctx.beginPath();
+      ctx.moveTo(cx - 46, cy + 76);
+      ctx.bezierCurveTo(cx - 32, cy + 44, cx - 32, cy + 6, cx - 26, cy - 18);
+      ctx.lineTo(cx + 26, cy - 18);
+      ctx.bezierCurveTo(cx + 32, cy + 6, cx + 32, cy + 44, cx + 46, cy + 76);
+      ctx.quadraticCurveTo(cx + 18, cy + 66, cx, cy + 74);
+      ctx.quadraticCurveTo(cx - 18, cy + 66, cx - 46, cy + 76);
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy + 28, 52, '#d4a373', '#96623d', '#4d2b1c'), INK_OUTLINE, 4.2);
+
+      // Gentle bark grain & sleepy carved guardian eyes on trunk
+      ctx.strokeStyle = INK_OUTLINE;
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(cx + s * 13, cy + 22, 7.5, 0.15, Math.PI - 0.15);
+        ctx.stroke();
+      }
+      drawGlowingCore(ctx, cx - 13, cy + 22, 3.6, '#ffe066', '#ffffff', INK_OUTLINE);
+      drawGlowingCore(ctx, cx + 13, cy + 22, 3.6, '#ffe066', '#ffffff', INK_OUTLINE);
+
+      // Lush multi-puff emerald storybook canopy
+      const puffs: readonly [number, number, number][] = [
+        [-48, -14, 34],
+        [48, -14, 34],
+        [-34, -44, 34],
+        [34, -44, 34],
+        [0, -54, 38],
+        [0, -18, 42],
+      ];
+      ctx.fillStyle = INK_OUTLINE;
+      for (const [dx, dy, r] of puffs) {
+        ctx.beginPath();
+        ctx.arc(cx + dx, cy + dy, r + 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (const [dx, dy, r] of puffs) {
+        ctx.beginPath();
+        ctx.arc(cx + dx, cy + dy, r, 0, Math.PI * 2);
+        ctx.fillStyle = sunlitGradient(ctx, cx + dx, cy + dy, r, '#a8e86b', '#4ea347', '#22592c');
+        ctx.fill();
+      }
+      // Sunlit crown highlights & golden forest blossoms
+      for (const [dx, dy, r] of [
+        [-22, -52, 20],
+        [14, -56, 18],
+        [-42, -24, 16],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(cx + dx, cy + dy, r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(194, 245, 130, 0.48)';
+        ctx.fill();
+      }
+      for (const [fx, fy] of [
+        [-36, -34],
+        [24, -42],
+        [46, -12],
+        [-10, -24],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(cx + fx, cy + fy, 5.2, 0, Math.PI * 2);
+        drawInkPath(ctx, '#ffe278', INK_OUTLINE, 2.0);
+      }
+      break;
+    }
+
+    case 'prop_turtle_shell': {
+      // Beach WakeUpTurtle landmark: giant ancient mossy emerald-gold sea turtle shell with cozy flippers & head
+      // 4 sturdy sea-turtle flippers + cozy resting head
+      for (const [fx, fy, rx, ry, rot] of [
+        [-58, -28, 22, 13, -0.55],
+        [58, -28, 22, 13, 0.55],
+        [-54, 38, 19, 12, 0.45],
+        [54, 38, 19, 12, -0.45],
+      ]) {
+        ctx.save();
+        ctx.translate(cx + fx, cy + fy);
+        ctx.rotate(rot);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        drawInkPath(ctx, sunlitGradient(ctx, 0, 0, rx, '#a8d9a3', '#5a9978', '#2c594e'), INK_OUTLINE, 3.6);
+        ctx.restore();
+      }
+      // Gentle peeking turtle head at top
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 58, 18, 20, 0, 0, Math.PI * 2);
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy - 58, 20, '#b5e3ad', '#62a380', '#316154'), INK_OUTLINE, 3.8);
+      for (const s of [-1, 1]) {
+        ctx.fillStyle = INK_OUTLINE;
+        ctx.beginPath();
+        ctx.arc(cx + s * 8, cy - 64, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Outer scalloped cream-gold shell rim
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 6, 68, 60, 0, 0, Math.PI * 2);
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy + 6, 66, '#f5e1ad', '#c49654', '#6e4926'), INK_OUTLINE, 4.4);
+
+      // Inner domed mossy emerald-teal carapace
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 4, 56, 48, 0, 0, Math.PI * 2);
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy, 54, '#92db9e', '#3c8f6e', '#1d4d47'), INK_OUTLINE, 3.6);
+
+      // Central hexagonal scute plate & radiating shell ribs
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+        const hx = cx + Math.cos(a) * 26;
+        const hy = cy + 4 + Math.sin(a) * 24;
+        if (i === 0) ctx.moveTo(hx, hy);
+        else ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
+      drawInkPath(ctx, sunlitGradient(ctx, cx, cy + 4, 26, '#c2f0b0', '#54ab7c', '#266152'), INK_OUTLINE, 3.0);
+      ctx.strokeStyle = INK_OUTLINE;
+      ctx.lineWidth = 2.6;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * 26, cy + 4 + Math.sin(a) * 24);
+        ctx.lineTo(cx + Math.cos(a) * 55, cy + 4 + Math.sin(a) * 47);
+        ctx.stroke();
+      }
+      drawSpecularCrescent(ctx, cx - 22, cy - 14, 12, 7, -0.45, 0.58);
+      break;
+    }
   }
 }
 
@@ -3077,7 +4484,7 @@ function renderSingleBuiltinSprite(
     applyGrain = false;
   } else if (key.startsWith('prop_')) {
     drawPropSprite(ctx, w, h, key, colorBlindMode);
-    if (key === 'prop_portal') applyGrain = false;
+    if (key === 'prop_portal' || key === 'prop_void_rift') applyGrain = false;
   } else if (key.startsWith('npc_')) {
     drawNpcSprite(ctx, w, h, key);
   } else if (key.startsWith('pickup_')) {
@@ -3105,27 +4512,40 @@ export interface BuildAtlasOptions {
   readonly version?: number;
 }
 
-/**
- * Renders every built-in Krunked gouache diorama sprite onto a crisp single-page
- * 2048x2048 HTMLCanvasElement atlas with 4px gutter bleed protection and exact UV map.
- */
-export function buildBuiltinGouacheAtlas(options: BuildAtlasOptions = {}): BuiltinAtlasResult {
-  const colorBlindMode = options.colorBlindMode ?? 'none';
-  const pageSize = options.pageSize ?? DEFAULT_ATLAS_PAGE_SIZE;
-  const version = options.version ?? 1;
+export interface AtlasPlacement {
+  readonly spec: BuiltinSpriteSpec;
+  readonly x: number;
+  readonly y: number;
+}
 
-  // Shelf-pack sorted by height descending for dense, deterministic packing
+export interface BuiltinAtlasLayout {
+  readonly width: number;
+  readonly height: number;
+  readonly padding: number;
+  readonly placements: readonly AtlasPlacement[];
+}
+
+export const MAX_WEBGL2_SAFE_ATLAS_HEIGHT = 4096 as const;
+
+/**
+ * Pure Node-safe deterministic shelf-packer for all `BUILTIN_SPRITE_SPECS`.
+ * Preserves `4px` gutter bleed protection (`ATLAS_PACK_PADDING`) and expands
+ * height cleanly (`2048x2048` -> `2048x4096`) within WebGL2 `MAX_TEXTURE_SIZE = 4096`.
+ */
+export function computeBuiltinAtlasLayout(
+  pageWidth: number = DEFAULT_ATLAS_PAGE_SIZE,
+): BuiltinAtlasLayout {
   const sorted = [...BUILTIN_SPRITE_SPECS].sort(
     (a, b) => b.height - a.height || b.width - a.width || a.key.localeCompare(b.key),
   );
 
-  const placements: Array<{ spec: BuiltinSpriteSpec; x: number; y: number }> = [];
+  const placements: AtlasPlacement[] = [];
   let cursorX = ATLAS_PACK_PADDING;
   let cursorY = ATLAS_PACK_PADDING;
   let shelfHeight = 0;
 
   for (const spec of sorted) {
-    if (cursorX + spec.width + ATLAS_PACK_PADDING > pageSize) {
+    if (cursorX + spec.width + ATLAS_PACK_PADDING > pageWidth) {
       cursorX = ATLAS_PACK_PADDING;
       cursorY += shelfHeight + ATLAS_PACK_PADDING;
       shelfHeight = 0;
@@ -3136,8 +4556,30 @@ export function buildBuiltinGouacheAtlas(options: BuildAtlasOptions = {}): Built
   }
 
   const requiredHeight = cursorY + shelfHeight + ATLAS_PACK_PADDING;
-  const atlasWidth = pageSize;
-  const atlasHeight = requiredHeight <= pageSize ? pageSize : Math.pow(2, Math.ceil(Math.log2(requiredHeight)));
+  const atlasHeight =
+    requiredHeight <= pageWidth
+      ? pageWidth
+      : Math.pow(2, Math.ceil(Math.log2(requiredHeight)));
+
+  return {
+    width: pageWidth,
+    height: atlasHeight,
+    padding: ATLAS_PACK_PADDING,
+    placements,
+  };
+}
+
+/**
+ * Renders every built-in Krunked gouache diorama sprite onto a crisp single-page
+ * GPU-safe HTMLCanvasElement atlas (`2048x2048` or `2048x4096`) with 4px gutter
+ * bleed protection and exact UV map.
+ */
+export function buildBuiltinGouacheAtlas(options: BuildAtlasOptions = {}): BuiltinAtlasResult {
+  const colorBlindMode = options.colorBlindMode ?? 'none';
+  const pageSize = options.pageSize ?? DEFAULT_ATLAS_PAGE_SIZE;
+  const version = options.version ?? 1;
+
+  const { width: atlasWidth, height: atlasHeight, placements } = computeBuiltinAtlasLayout(pageSize);
 
   const atlasCanvas = createCanvasElement(atlasWidth, atlasHeight);
   const atlasCtx = atlasCanvas.getContext('2d');
@@ -3150,8 +4592,8 @@ export function buildBuiltinGouacheAtlas(options: BuildAtlasOptions = {}): Built
   const grainPattern = createGouacheGrainPattern(atlasCtx);
 
   // Reusable isolated scratch canvas so `source-atop` gouache grain clips strictly to each sprite
-  const maxW = Math.max(...sorted.map((s) => s.width));
-  const maxH = Math.max(...sorted.map((s) => s.height));
+  const maxW = Math.max(...placements.map((p) => p.spec.width));
+  const maxH = Math.max(...placements.map((p) => p.spec.height));
   const scratchCanvas = createCanvasElement(maxW, maxH);
   const scratchCtx = scratchCanvas.getContext('2d');
   if (!scratchCtx) {
