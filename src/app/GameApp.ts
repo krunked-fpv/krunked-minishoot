@@ -777,8 +777,9 @@ export class GameApp {
       }
     } else {
       this.clearPendingGameplayEdges();
-      // Keep engine hum loops quiet while paused or on Title
+      // Keep engine hum loops quiet while paused or on Title, and keep adaptive music synced to active mode/biome
       this.audio.updateEngineLoops(false, false, 0);
+      this.audio.syncMusicFromState(this.state);
     }
 
     // 4. Frame-paced render honoring RenderSettings.fpsCap & interpolationMode
@@ -1003,6 +1004,7 @@ export class GameApp {
 
   private refreshUiNow(): void {
     this.input.setGameplayActive(this.state.mode === 'Playing' && !this.ui.isOptionsOpen());
+    this.audio.syncMusicFromState(this.state);
     const scene = getSceneDef(this.state.sceneId);
     const metrics = this.renderer.getMetrics();
     const merchantNpc = this.state.activeMerchantNpc;
