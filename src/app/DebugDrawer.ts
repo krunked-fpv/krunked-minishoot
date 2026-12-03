@@ -44,6 +44,7 @@ export interface DebugDrawerCallbacks {
   onToggleSyntheticTouch(): void;
   onToggleArtPackMode(): void;
   onStartArenaStage(stageIndex: number): void;
+  onStartRace(raceId: string): void;
   onResetSave(): void;
 }
 
@@ -207,27 +208,63 @@ export class DebugDrawer {
     root.appendChild(telemetry);
     this.telemetryEl = telemetry;
 
-    // Warps
-    const warpSec = this.makeSection('Quick Warps & Bosses');
+    // Overworld Biomes (Wave 2 full 8-region showcase)
+    const biomeSec = this.makeSection('Overworld Biomes');
+    const biomeGrid = document.createElement('div');
+    biomeGrid.className = 'km-dbg-grid-3';
+    const biomeWarps: Array<{ label: string; pos: Vec2 }> = [
+      { label: 'Town', pos: { x: 0, y: -10 } },
+      { label: 'Forest', pos: { x: -158, y: 22 } },
+      { label: 'Desert', pos: { x: 158, y: 20 } },
+      { label: 'Beach', pos: { x: 122, y: -124 } },
+      { label: 'Swamp', pos: { x: -172, y: -138 } },
+      { label: 'SunkenCity', pos: { x: -164, y: 152 } },
+      { label: 'Junkyard', pos: { x: -26, y: -124 } },
+      { label: 'Abyss', pos: { x: 0, y: 174 } },
+      { label: 'Cave', pos: { x: 0, y: -4 } },
+    ];
+    for (const bw of biomeWarps) {
+      biomeGrid.appendChild(
+        this.makeBtn(bw.label, () => {
+          this.callbacks.onWarp(bw.label === 'Cave' ? 'Cave' : 'Overworld', bw.pos);
+        }),
+      );
+    }
+    biomeSec.appendChild(biomeGrid);
+    root.appendChild(biomeSec);
+
+    // Dungeons, Climax Bosses, Arena & Races
+    const warpSec = this.makeSection('Dungeons, Bosses, Arena & Races');
     const warpGrid = document.createElement('div');
     warpGrid.className = 'km-dbg-grid-3';
-    const warps: Array<{ label: string; scene: SceneId; pos?: Vec2; bossId?: string }> = [
-      { label: 'Cave', scene: 'Cave', pos: { x: 0, y: -4 } },
-      { label: 'Overworld', scene: 'Overworld', pos: { x: 0, y: -10 } },
+    const warps: Array<{
+      label: string;
+      scene: SceneId;
+      pos?: Vec2;
+      bossId?: string;
+      arenaStage?: number;
+      raceId?: string;
+    }> = [
       { label: 'Dungeon1', scene: 'Dungeon1', pos: { x: 0, y: 2 } },
       { label: 'Boss1', scene: 'Dungeon1', pos: { x: 0, y: 58 }, bossId: 'Dungeon1_Boss1' },
       { label: 'Temple1', scene: 'Temple1', pos: { x: 0, y: 2 } },
       { label: 'ScarabA', scene: 'Temple1', pos: { x: 0, y: 32 }, bossId: 'Temple1_Miniboss_ScarabA' },
+      { label: 'Dungeon4', scene: 'Dungeon4', pos: { x: 0, y: 26 } },
+      { label: 'Boss4', scene: 'Dungeon5', pos: { x: 0, y: 72 }, bossId: 'Dungeon5_Boss4' },
+      { label: 'BossTrueLast', scene: 'Snow', pos: { x: 0, y: 60 }, bossId: 'Snow_BossTrueLast' },
       { label: 'Snaker', scene: 'Overworld', pos: { x: 46, y: 18 }, bossId: 'Overworld_Miniboss_Snaker' },
       { label: 'Busher', scene: 'Overworld', pos: { x: -46, y: 16 }, bossId: 'Overworld_Miniboss_Busher' },
-      { label: 'Arena S1', scene: 'CaveArena', pos: { x: 0, y: -8 } },
+      { label: 'Arena S1', scene: 'CaveArena', pos: { x: 0, y: -8 }, arenaStage: 0 },
+      { label: 'Arena S10', scene: 'CaveArena', pos: { x: 0, y: -8 }, arenaStage: 9 },
+      { label: 'Race0', scene: 'CaveArena', pos: { x: 15, y: 0 }, raceId: 'CaveArenaRace0' },
     ];
     for (const w of warps) {
       warpGrid.appendChild(
         this.makeBtn(w.label, () => {
-          if (w.label === 'Arena S1') {
-            this.callbacks.onWarp('CaveArena', w.pos);
-            this.callbacks.onStartArenaStage(0);
+          if (w.arenaStage !== undefined) {
+            this.callbacks.onStartArenaStage(w.arenaStage);
+          } else if (w.raceId) {
+            this.callbacks.onStartRace(w.raceId);
           } else {
             this.callbacks.onWarp(w.scene, w.pos, w.bossId);
           }

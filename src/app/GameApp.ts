@@ -47,6 +47,7 @@ import {
 import { AudioEngine } from '../audio';
 import {
   getBiomeProfile,
+  getRaceDef,
   getSceneDef,
   getShopItemsForNpc,
   NPC_NAMES,
@@ -314,6 +315,9 @@ export class GameApp {
       },
       onStartArenaStage: (stageIndex) => {
         this.startArenaStageAt(stageIndex);
+      },
+      onStartRace: (raceId) => {
+        this.startRaceById(raceId);
       },
       onResetSave: () => {
         this.resetSave();
@@ -1092,6 +1096,15 @@ export class GameApp {
   }
 
   public startRaceById(raceId: string): void {
+    const course = getRaceDef(raceId);
+    if (course && this.state.sceneId !== course.sceneId) {
+      const startCp = course.checkpoints[0];
+      const spawnPos = startCp ? { x: startCp.pos.x, y: startCp.pos.y - 3.0 } : undefined;
+      this.warpToScene(course.sceneId, spawnPos);
+    }
+    if (this.state.mode === 'Title') {
+      this.state.mode = 'Playing';
+    }
     const evs: SimEvent[] = [];
     startRace(this.state, raceId, (ev) => evs.push(ev));
     this.dispatchSimEvents(evs);
