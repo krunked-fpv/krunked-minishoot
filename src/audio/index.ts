@@ -1,9 +1,14 @@
 export {
   ALL_MUSIC_CLIP_IDS,
   ALL_SFX_IDS,
+  BIOME_MUSIC_CLIP_MAP,
   MUSIC_MANIFEST,
+  RACE_TIER_CROSSFADE_SECONDS,
   SFX_MANIFEST,
+  TOWN_LAYER_CROSSFADE_SECONDS,
+  TOWN_LOOP_SECONDS,
   TOWN_MUSIC_LOOP_SECONDS,
+  TOWN_STEM_IDS,
   createManifestAudioResolver,
   getMusicManifestEntry,
   getSfxManifestEntry,
@@ -12,6 +17,8 @@ export {
   type MusicMood,
   type SfxCategory,
   type SfxManifestEntry,
+  type TownStemId,
+  type TownStemStates,
 } from './soundManifest';
 
 export {
@@ -27,6 +34,11 @@ export {
 export {
   PROCEDURAL_MUSIC_TRACKS,
   ProceduralMusic,
+  computeRaceTierFromProgress,
+  computeTownStemStates,
+  computeTownStemStatesFromLayerCount,
+  countActiveTownStems,
+  getTrackLoopDurationSeconds,
   getTrackStepDurationSeconds,
   hasProceduralMusic,
   type DrumVoice,
@@ -38,9 +50,13 @@ export {
 
 export {
   AudioEngine,
+  computeRaceProgressRatio,
   computeStereoPan,
   computeTownLayersFromFreedNpcs,
+  resolveBossMusicClip,
+  resolveMusicClipFromState,
   type AudioEngineOptions,
   type AudioVolumes,
+  type MusicSyncState,
   type PlaySfxOptions,
 } from './AudioEngine';
