@@ -341,7 +341,9 @@ export function resolveBossRegion(
   }
   const direct = extMap.get(`boss_${bossId}`);
   if (direct) return direct;
-  if (bossId.includes('TrueLast')) return extMap.get('boss_TrueLast') ?? extMap.get('boss_Boss4_form2');
+  if (bossId.includes('TrueLast')) {
+    return extMap.get('boss_BossTrueLast') ?? extMap.get('boss_TrueLast') ?? extMap.get('boss_Boss4_form2');
+  }
   if (bossId.includes('Boss4')) return extMap.get('boss_Boss4');
   if (bossId.includes('Boss3')) return extMap.get('boss_Boss3');
   if (bossId.includes('Boss2')) return extMap.get('boss_Boss2');
