@@ -1,13 +1,15 @@
 import {
   ARENA_BOSS_STAGE_INDEXES,
   ARENA_STAGE_COUNT,
-  MAP_REGION_IDS,
   type GameMode,
   type GameOptions,
   type InputDeviceKind,
   type MenuNavAction,
+  type SceneId,
   type SimState,
+  type Vec2,
 } from '../contracts';
+import { getArenaStage, SCENE_NAMES } from '../data';
 import {
   renderControlGlyphSvg,
   renderCurrencyIconSvg,
@@ -24,7 +26,7 @@ export interface PauseOverlayCallbacks {
   onRespawn(): void;
   onContinueAfterVictory(): void;
   onOpenCredits(): void;
-  onTeleportToCheckpoint?(checkpointId: string): void;
+  onTeleportToCheckpoint?(checkpointId: string, sceneId?: SceneId, pos?: Vec2): void;
   onStartArenaStage?(stageIndex: number): void;
 }
 
@@ -40,17 +42,6 @@ interface OverlayButtonSpec {
   readonly style: 'primary' | 'secondary' | 'teal' | 'danger';
   readonly run: () => void;
 }
-
-const REGION_DISPLAY_NAMES: Record<string, string> = {
-  Green: 'Green Meadows & Town',
-  Beach: 'Sunlit Coast',
-  Abyss: 'Abyssal Rift',
-  Forest: 'Whispering Woods',
-  Desert: 'Amber Dunes',
-  Swamp: 'Verdant Mire',
-  SunkenCity: 'Sunken Citadel',
-  Junkyard: 'Scrapyard Wastes',
-};
 
 function formatTime(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
@@ -114,34 +105,6 @@ export class PauseOverlay {
     const rs = this.lastState;
     if (!rs) return;
     const mode = rs.state.mode;
-
-    if (mode === 'Map') {
-      const checkpoints = Object.keys(rs.state.discoveredCheckpoints).filter(
-        (k) => rs.state.discoveredCheckpoints[k],
-      );
-      const count = checkpoints.length + 1; // + Close button
-      if (action === 'cancel') {
-        this.callbacks.onResume();
-        return;
-      }
-      if (action === 'up' || action === 'left') {
-        this.focusedIndex = (this.focusedIndex - 1 + count) % count;
-        this.invalidateAndRender();
-      } else if (action === 'down' || action === 'right') {
-        this.focusedIndex = (this.focusedIndex + 1) % count;
-        this.invalidateAndRender();
-      } else if (action === 'confirm') {
-        if (
-          this.focusedIndex < checkpoints.length &&
-          rs.state.player.modulesOwned.Teleport
-        ) {
-          this.callbacks.onTeleportToCheckpoint?.(checkpoints[this.focusedIndex]);
-        } else {
-          this.callbacks.onResume();
-        }
-      }
-      return;
-    }
 
     if (mode === 'ArenaSelect') {
       const count = ARENA_STAGE_COUNT + 1; // 10 stages + Close
@@ -279,20 +242,14 @@ export class PauseOverlay {
 
   private computeSignature(rs: PauseOverlayRenderState): string {
     const s = rs.state;
-    const regionsSig = MAP_REGION_IDS.map((r) => s.unlockedRegions[r]).join(',');
-    const cpSig = Object.keys(s.discoveredCheckpoints).join(',');
     const arenaSig = `${s.arena.stageCleared.join('')}:${s.arena.stageHitless.join('')}`;
-    return `${s.mode}:${this.focusedIndex}:${s.sceneId}:${s.activeCheckpointId}:${s.difficulty}:${s.player.level}:${Math.floor(s.gameStats.playtimeSeconds)}:${s.gameStats.playerDeaths}:${rs.activeDevice}:${regionsSig}:${cpSig}:${arenaSig}`;
+    return `${s.mode}:${this.focusedIndex}:${s.sceneId}:${s.activeCheckpointId}:${s.difficulty}:${s.player.level}:${Math.floor(s.gameStats.playtimeSeconds)}:${s.gameStats.playerDeaths}:${rs.activeDevice}:${arenaSig}`;
   }
 
   private render(rs: PauseOverlayRenderState): void {
     if (!this.rootEl) return;
     const { state, options, activeDevice } = rs;
 
-    if (state.mode === 'Map') {
-      this.renderMapOverlay(rs);
-      return;
-    }
     if (state.mode === 'ArenaSelect') {
       this.renderArenaOverlay(rs);
       return;
@@ -321,10 +278,12 @@ export class PauseOverlay {
     let headerHtml = '';
     let bodyHtml = '';
 
+    const sceneName = SCENE_NAMES[state.sceneId] ?? state.sceneId;
+
     if (state.mode === 'Paused') {
       headerHtml = `
         <h2 class="km-modal-title">Paused</h2>
-        <p class="km-modal-subtitle">${state.sceneId} · ${state.difficulty} · LV ${state.player.level}</p>
+        <p class="km-modal-subtitle">${sceneName} · ${state.difficulty} · LV ${state.player.level}</p>
       `;
     } else if (state.mode === 'Victory') {
       const trueEnd = Boolean(state.defeatedBosses.Snow_BossTrueLast);
@@ -348,7 +307,7 @@ export class PauseOverlay {
     } else if (state.mode === 'GameOver') {
       headerHtml = `
         <h2 class="km-modal-title km-title-crimson">Ship Destroyed</h2>
-        <p class="km-modal-subtitle">Your starship hull broke apart in ${state.sceneId}. Ready to launch again from your last beacon?</p>
+        <p class="km-modal-subtitle">Your starship hull broke apart in ${sceneName}. Ready to launch again from your last beacon?</p>
       `;
     } else if (state.mode === 'Credits') {
       headerHtml = `
@@ -385,62 +344,6 @@ export class PauseOverlay {
     `;
   }
 
-  private renderMapOverlay(rs: PauseOverlayRenderState): void {
-    if (!this.rootEl) return;
-    const { state, options, activeDevice } = rs;
-    const canTeleport = Boolean(state.player.modulesOwned.Teleport);
-    const checkpoints = Object.keys(state.discoveredCheckpoints).filter(
-      (k) => state.discoveredCheckpoints[k],
-    );
-
-    const regionsHtml = MAP_REGION_IDS.map((region) => {
-      const status = state.unlockedRegions[region] ?? 'Locked';
-      const isCurrent = state.regionId === region;
-      return `
-        <div class="km-map-region-card" data-status="${status}" data-current="${isCurrent}">
-          <strong>${REGION_DISPLAY_NAMES[region] ?? region}</strong>
-          <span class="km-region-status">${isCurrent ? 'HERE · ' : ''}${status}</span>
-        </div>
-      `;
-    }).join('');
-
-    const beaconsHtml = checkpoints
-      .map((cp, idx) => {
-        const focused = this.focusedIndex === idx;
-        const active = cp === state.activeCheckpointId;
-        return `
-          <button type="button" class="km-btn ${active ? 'km-btn-teal' : 'km-btn-secondary'} ${focused ? 'km-focused' : ''}"
-            data-teleport-cp="${cp}" data-ui-interactive="true" ${canTeleport ? '' : 'disabled'}>
-            ${cp}${active ? ' (Current)' : ''}
-          </button>
-        `;
-      })
-      .join('');
-
-    this.rootEl.innerHTML = `
-      <div class="km-modal-panel km-map-panel">
-        <div class="km-modal-header">
-          <div>
-            <h2 class="km-modal-title">World Map &amp; Waypoints</h2>
-            <span class="km-modal-subtitle">Current Scene: ${state.sceneId} (${state.regionId})</span>
-          </div>
-          <button type="button" class="km-btn km-btn-secondary ${this.focusedIndex === checkpoints.length ? 'km-focused' : ''}"
-            data-overlay-close="true" data-ui-interactive="true">
-            ${renderControlGlyphSvg('cancel', activeDevice, options.keybinds, 18)} Close
-          </button>
-        </div>
-
-        <div class="km-modal-scroll-body">
-          <div class="km-map-regions-grid">${regionsHtml}</div>
-          <div class="km-map-beacons">
-            <h3>Discovered Beacons ${canTeleport ? '(Select to Fast-Travel)' : '(Unlock Beacon Warp module to Fast-Travel)'}</h3>
-            <div class="km-beacon-list">${beaconsHtml || '<span class="km-muted">No beacons discovered yet.</span>'}</div>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
   private renderArenaOverlay(rs: PauseOverlayRenderState): void {
     if (!this.rootEl) return;
     const { state, options, activeDevice } = rs;
@@ -454,6 +357,8 @@ export class PauseOverlay {
       if (hitless) totalMedals += 1;
       const isBoss = bossSet.has(idx);
       const focused = this.focusedIndex === idx;
+      const stageDef = getArenaStage(idx);
+      const subTitle = stageDef?.displayName.replace(/^Stage\s+[IVX]+\s+—\s+/i, '') ?? '';
 
       return `
         <button type="button" class="km-arena-stage-card ${focused ? 'km-focused' : ''}"
@@ -462,6 +367,7 @@ export class PauseOverlay {
             <strong>Stage ${idx + 1}</strong>
             ${isBoss ? '<span class="km-boss-tag">BOSS</span>' : ''}
           </div>
+          ${subTitle ? `<span class="km-arena-stage-sub">${subTitle}</span>` : ''}
           <div class="km-arena-medals">
             <span class="km-medal-slot" data-earned="${cleared}" title="Clear Medal">${renderCurrencyIconSvg('medal', 18)}</span>
             <span class="km-medal-slot" data-earned="${hitless}" title="Hitless Perfect Medal">${renderCurrencyIconSvg('medal_perfect', 18)}</span>

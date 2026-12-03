@@ -6,6 +6,44 @@ import type {
 } from '../contracts';
 import { AxisBaselineCalibrator } from './AxisBaselineCalibrator';
 
+export interface GamepadAnalogSnapshot {
+  readonly connected: boolean;
+  readonly deviceKind: InputDeviceKind;
+  /** Calibrated left stick X in [-1, 1] (+right) */
+  readonly stickX: number;
+  /** Calibrated left stick Y in [-1, 1] (+down, screen space) */
+  readonly stickY: number;
+  /** Calibrated left trigger magnitude in [0, 1] (zero at rest even on -1.0 axes) */
+  readonly leftTrigger: number;
+  /** Calibrated right trigger magnitude in [0, 1] (zero at rest even on -1.0 axes) */
+  readonly rightTrigger: number;
+  /** True when any D-Pad directional button is currently held */
+  readonly dpadHeld: boolean;
+  readonly timestampMs: number;
+}
+
+const NEUTRAL_ANALOG_SNAPSHOT: GamepadAnalogSnapshot = {
+  connected: false,
+  deviceKind: 'gamepad_generic',
+  stickX: 0,
+  stickY: 0,
+  leftTrigger: 0,
+  rightTrigger: 0,
+  dpadHeld: false,
+  timestampMs: 0,
+};
+
+let latestGamepadAnalogSnapshot: GamepadAnalogSnapshot = NEUTRAL_ANALOG_SNAPSHOT;
+
+/**
+ * Read-only access to the latest calibrated gamepad stick & trigger snapshot.
+ * Used by interactive overlays (such as the zoomable World Map) for smooth Left-Stick pan
+ * and LT/RT zoom without ever bypassing `AxisBaselineCalibrator`.
+ */
+export function getLatestGamepadAnalogSnapshot(): GamepadAnalogSnapshot {
+  return latestGamepadAnalogSnapshot;
+}
+
 export interface GamepadPollResult {
   readonly connected: boolean;
   readonly deviceKind: InputDeviceKind;
@@ -214,6 +252,7 @@ export class GamepadDriver {
     this.tracked.clear();
     this.primaryIndex = null;
     this.heldMenuDir = null;
+    latestGamepadAnalogSnapshot = NEUTRAL_ANALOG_SNAPSHOT;
   }
 
   /** Calibration reports for every currently connected gamepad. */
@@ -284,6 +323,7 @@ export class GamepadDriver {
     const pad = this.resolveActiveGamepad(pads);
     if (!pad) {
       this.heldMenuDir = null;
+      latestGamepadAnalogSnapshot = NEUTRAL_ANALOG_SNAPSHOT;
       return this.emptyResult();
     }
 
@@ -333,6 +373,17 @@ export class GamepadDriver {
     const { leftTrigger, rightTrigger } = this.readCalibratedTriggers(pad, entry);
     const ltHeld = leftTrigger >= TRIGGER_PRESS_THRESHOLD;
     const rtHeld = rightTrigger >= TRIGGER_PRESS_THRESHOLD;
+
+    latestGamepadAnalogSnapshot = {
+      connected: true,
+      deviceKind: entry.deviceKind,
+      stickX: leftStick.x || 0,
+      stickY: leftStick.y || 0,
+      leftTrigger,
+      rightTrigger,
+      dpadHeld: dpadUp || dpadDown || dpadLeft || dpadRight,
+      timestampMs: nowMs,
+    };
 
     // Button states & rising edges
     const btnCount = Math.max(pad.buttons.length, 17);

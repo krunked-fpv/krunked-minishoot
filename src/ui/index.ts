@@ -41,6 +41,12 @@ export {
 } from './PauseOverlay';
 
 export {
+  MapOverlay,
+  type MapOverlayCallbacks,
+  type MapOverlayRenderState,
+} from './MapOverlay';
+
+export {
   ShopOverlay,
   type ShopOverlayCallbacks,
   type ShopRenderState,

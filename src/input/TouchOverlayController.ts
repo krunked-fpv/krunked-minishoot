@@ -227,14 +227,88 @@ const TOUCH_OVERLAY_CSS = `
   box-shadow: 0 1px 0 rgba(39, 8, 4, 0.45), 0 0 12px rgba(255, 214, 122, 0.45);
 }
 
-@media (max-width: 720px) and (orientation: portrait) {
+@media (max-width: 640px) and (orientation: portrait) {
+  .km-touch-utility-cluster {
+    left: auto;
+    right: max(10px, env(safe-area-inset-right, 10px));
+    top: max(50px, calc(env(safe-area-inset-top, 10px) + 42px));
+    transform: none;
+    gap: 6px;
+  }
   .km-touch-power-cluster {
-    bottom: max(92px, calc(env(safe-area-inset-bottom, 12px) + 78px));
+    bottom: max(88px, calc(env(safe-area-inset-bottom, 12px) + 76px));
+    gap: 6px;
   }
   .km-touch-combat-cluster {
-    right: 12px;
-    bottom: max(14px, env(safe-area-inset-bottom, 14px));
-    gap: 8px;
+    right: max(10px, env(safe-area-inset-right, 10px));
+    bottom: max(12px, env(safe-area-inset-bottom, 12px));
+    gap: 7px;
+  }
+  .km-touch-pill-lg {
+    width: 52px;
+    height: 52px;
+    font-size: 10px;
+  }
+  .km-touch-pill-md {
+    min-width: 44px;
+    height: 36px;
+    font-size: 10px;
+    padding: 0 9px;
+  }
+  .km-touch-pill-sm {
+    min-width: 38px;
+    height: 32px;
+    font-size: 10px;
+    padding: 0 8px;
+  }
+}
+
+@media (max-height: 500px) {
+  .km-touch-utility-cluster {
+    top: 6px;
+    gap: 6px;
+  }
+  .km-touch-combat-cluster {
+    right: max(12px, env(safe-area-inset-right, 12px));
+    bottom: 8px;
+    gap: 7px;
+  }
+  .km-touch-power-cluster {
+    bottom: 8px;
+    gap: 6px;
+  }
+  .km-touch-pill-lg {
+    width: 50px;
+    height: 50px;
+    font-size: 10px;
+  }
+  .km-touch-pill-md {
+    min-width: 44px;
+    height: 34px;
+    font-size: 10px;
+    padding: 0 9px;
+  }
+  .km-touch-pill-sm {
+    min-width: 38px;
+    height: 30px;
+    font-size: 10px;
+    padding: 0 8px;
+  }
+}
+
+@media (min-width: 1100px) and (max-aspect-ratio: 17/10) {
+  .km-touch-combat-cluster {
+    right: max(26px, env(safe-area-inset-right, 26px));
+    bottom: max(24px, env(safe-area-inset-bottom, 24px));
+    gap: 12px;
+  }
+  .km-touch-power-cluster {
+    bottom: max(22px, env(safe-area-inset-bottom, 22px));
+    gap: 10px;
+  }
+  .km-touch-utility-cluster {
+    top: max(16px, env(safe-area-inset-top, 16px));
+    gap: 10px;
   }
 }
 
@@ -841,21 +915,44 @@ export class TouchOverlayController {
   private repositionIdleSticks(): void {
     const vw = this.getViewportWidth();
     const vh = this.getViewportHeight();
-    const radius = Math.max(48, Math.min(68, Math.round(Math.min(vw, vh) * 0.1)));
+    const isNarrowPortrait = vw <= 640 && vh > vw;
+    const isShortLandscape = vh <= 500;
+
+    const radius = isNarrowPortrait
+      ? Math.max(40, Math.min(52, Math.round(vw * 0.115)))
+      : isShortLandscape
+        ? Math.max(38, Math.min(48, Math.round(vh * 0.115)))
+        : Math.max(48, Math.min(68, Math.round(Math.min(vw, vh) * 0.1)));
 
     this.moveStick.radius = radius;
     this.aimStick.radius = radius;
 
     if (this.moveStick.pointerId === null) {
-      // Positioned cleanly above the bottom-left HUD power medallions so zero HUD elements collide
-      this.moveStick.originX = Math.max(radius + 32, Math.round(vw * 0.11));
-      this.moveStick.originY = Math.round(vh - radius - 122);
+      // Positioned cleanly above bottom-left HUD power medallions so zero HUD elements collide
+      if (isNarrowPortrait) {
+        this.moveStick.originX = radius + 20;
+        this.moveStick.originY = Math.round(vh - radius - 166);
+      } else if (isShortLandscape) {
+        this.moveStick.originX = Math.max(radius + 22, Math.round(vw * 0.12));
+        this.moveStick.originY = Math.round(vh - radius - 96);
+      } else {
+        this.moveStick.originX = Math.max(radius + 32, Math.round(vw * 0.11));
+        this.moveStick.originY = Math.round(vh - radius - 122);
+      }
       this.moveStick.knobX = this.moveStick.originX;
       this.moveStick.knobY = this.moveStick.originY;
     }
     if (this.aimStick.pointerId === null) {
-      this.aimStick.originX = Math.min(vw - radius - 150, Math.round(vw * 0.78));
-      this.aimStick.originY = Math.round(vh - radius - 116);
+      if (isNarrowPortrait) {
+        this.aimStick.originX = vw - radius - 20;
+        this.aimStick.originY = Math.round(vh - radius - 166);
+      } else if (isShortLandscape) {
+        this.aimStick.originX = Math.min(vw - radius - 132, Math.round(vw * 0.77));
+        this.aimStick.originY = Math.round(vh - radius - 92);
+      } else {
+        this.aimStick.originX = Math.min(vw - radius - 150, Math.round(vw * 0.78));
+        this.aimStick.originY = Math.round(vh - radius - 116);
+      }
       this.aimStick.knobX = this.aimStick.originX;
       this.aimStick.knobY = this.aimStick.originY;
     }

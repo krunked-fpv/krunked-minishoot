@@ -1,4 +1,5 @@
 import {
+  ACHIEVEMENT_IDS,
   DIFFICULTY_IDS,
   DIFFICULTY_MODIFIERS,
   type ArtPackMode,
@@ -9,6 +10,7 @@ import {
   type SaveRootData,
   type SaveSlotData,
 } from '../contracts';
+import { SCENE_NAMES } from '../data';
 import {
   renderControlGlyphSvg,
   renderCurrencyIconSvg,
@@ -282,7 +284,8 @@ export class TitleScreen {
           `${s.empty}:${s.difficulty}:${s.player.level}:${s.player.hpMaxQuarters}:${s.world.currentScene}:${Math.floor(s.gameStats.playtimeSeconds)}`,
       )
       .join('|');
-    return `${slotSig}#${this.focusRow}:${this.focusActionCol}:${this.selectedDifficulties.join(',')}:${this.pendingDeleteSlot}#${state.activeDevice}#${state.customPack.mode}:${state.customPack.available}:${state.customPack.loading ?? false}:${state.customPack.label ?? ''}:${state.customPack.error ?? ''}`;
+    const achCount = ACHIEVEMENT_IDS.filter((id) => state.saveRoot.achievements[id]).length;
+    return `${slotSig}#${achCount}#${this.focusRow}:${this.focusActionCol}:${this.selectedDifficulties.join(',')}:${this.pendingDeleteSlot}#${state.activeDevice}#${state.customPack.mode}:${state.customPack.available}:${state.customPack.loading ?? false}:${state.customPack.label ?? ''}:${state.customPack.error ?? ''}`;
   }
 
   private render(state: TitleScreenRenderState): void {
@@ -414,13 +417,14 @@ export class TitleScreen {
     const hearts = Math.floor(slot.player.hpMaxQuarters / 4);
     const bossesCleared = Object.values(slot.world.defeatedBosses).filter(Boolean).length;
     const npcsFreed = Object.values(slot.world.freedNpcs).filter(Boolean).length;
+    const sceneLabel = SCENE_NAMES[slot.world.currentScene] ?? slot.world.currentScene;
 
     return `
       <div class="km-slot-card ${focused ? 'km-focused' : ''}" role="listitem">
         <div class="km-slot-info">
           <div class="km-slot-title-row">
             <span class="km-slot-badge">SLOT ${index + 1}</span>
-            <strong class="km-slot-scene">${this.escapeHtml(slot.world.currentScene)}</strong>
+            <strong class="km-slot-scene">${this.escapeHtml(sceneLabel)}</strong>
             <span class="km-slot-diff-tag">${slot.difficulty}</span>
           </div>
           <div class="km-slot-stats-row">
