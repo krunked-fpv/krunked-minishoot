@@ -115,6 +115,13 @@ export class GameApp {
   private running = false;
   private disposed = false;
 
+  // Edge-input latches bridging high-FPS (60/120/uncapped) rAF polling to 50 Hz fixed sim ticks
+  private pendingDashPressed = false;
+  private pendingPowerBombPressed = false;
+  private pendingPowerSlowPressed = false;
+  private pendingPowerAllyPressed = false;
+  private pendingInteractPressed = false;
+
   private customPackLoading = false;
   private customPackError: string | null = null;
   private unsubAssets: (() => void) | null = null;
@@ -699,17 +706,32 @@ export class GameApp {
     const isPlaying = this.state.mode === 'Playing' && !this.ui.isOptionsOpen();
     this.input.setGameplayActive(isPlaying);
     if (isPlaying) {
+      // Latch one-shot gameplay edge presses across render frames where accumulator < FIXED_DT
+      if (polledInput.dashPressed) this.pendingDashPressed = true;
+      if (polledInput.powerBombPressed) this.pendingPowerBombPressed = true;
+      if (polledInput.powerSlowPressed) this.pendingPowerSlowPressed = true;
+      if (polledInput.powerAllyPressed) this.pendingPowerAllyPressed = true;
+      if (polledInput.interactPressed) this.pendingInteractPressed = true;
+
       this.accumulator += rawDtSec * options.gameSpeed;
       let steps = 0;
-      let stepInput: InputFrame = polledInput;
+      let stepInput: InputFrame = {
+        ...polledInput,
+        dashPressed: this.pendingDashPressed,
+        powerBombPressed: this.pendingPowerBombPressed,
+        powerSlowPressed: this.pendingPowerSlowPressed,
+        powerAllyPressed: this.pendingPowerAllyPressed,
+        interactPressed: this.pendingInteractPressed,
+      };
 
       while (this.accumulator >= FIXED_DT && steps < MAX_SUBSTEPS) {
         this.prevSnapshot = createRenderSnapshot(this.state);
         const events = stepSim(this.state, stepInput, options, this.worldHooks);
         this.dispatchSimEvents(events);
 
-        // Strip one-shot edge presses on subsequent substeps in the same frame
+        // Clear latched edges ONLY once consumed by a real sim step, and strip for extra substeps
         if (steps === 0) {
+          this.clearPendingGameplayEdges();
           stepInput = {
             ...stepInput,
             dashPressed: false,
@@ -729,6 +751,7 @@ export class GameApp {
 
         if (this.state.mode !== 'Playing') {
           this.accumulator = 0;
+          this.clearPendingGameplayEdges();
           break;
         }
       }
@@ -736,6 +759,7 @@ export class GameApp {
         this.accumulator = FIXED_DT;
       }
     } else {
+      this.clearPendingGameplayEdges();
       // Keep engine hum loops quiet while paused or on Title
       this.audio.updateEngineLoops(false, false, 0);
     }
@@ -788,6 +812,14 @@ export class GameApp {
         );
       }
     }
+  }
+
+  private clearPendingGameplayEdges(): void {
+    this.pendingDashPressed = false;
+    this.pendingPowerBombPressed = false;
+    this.pendingPowerSlowPressed = false;
+    this.pendingPowerAllyPressed = false;
+    this.pendingInteractPressed = false;
   }
 
   private handleOverlayTogglesAndNav(input: InputFrame): void {
