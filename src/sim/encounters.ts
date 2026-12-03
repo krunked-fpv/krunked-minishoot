@@ -46,27 +46,33 @@ export function isBossRoomLocked(state: SimState, doorId: string): boolean {
 }
 
 /**
- * Steps scene destructible barriers (crystal walls, boss doors) and room-clear rewards.
+ * Steps scene destructible barriers (crystal walls, boss doors) and room-clear rewards
+ * across Dungeons 1–5, Temples 1–3, Snow, and Overworld/Caves.
  * When combat destroys a `DestructibleEntity`, marks `state.openedDoors[id] = true` so
  * collision and rendering treat the path as permanently open.
  */
 export function stepEncounters(
   state: SimState,
-  _dt: number,
+  dt: number,
   emit: (ev: SimEvent) => void = () => {},
 ): void {
   // 1. Sync destroyed destructible walls/doors into persistent `openedDoors` & drop bonus crystals
   for (let i = state.destructibles.length - 1; i >= 0; i--) {
     const dest = state.destructibles[i];
     if (dest.hitFlashTimer > 0) {
-      dest.hitFlashTimer = Math.max(0, dest.hitFlashTimer - _dt);
+      dest.hitFlashTimer = Math.max(0, dest.hitFlashTimer - dt);
     }
     if (dest.destroyed || dest.hp <= 0) {
       dest.destroyed = true;
       if (!state.openedDoors[dest.id]) {
         state.openedDoors[dest.id] = true;
-        emit({ type: 'sfx', sfx: 'ExplosionCrystal', pos: { ...dest.pos } });
-        emit({ type: 'camera_shake', strength: 0.22, duration: 0.25 });
+        const isBossDoor = dest.id.includes('boss_door');
+        emit({
+          type: 'sfx',
+          sfx: isBossDoor ? 'BossDoorOpen' : 'ExplosionCrystal',
+          pos: { ...dest.pos },
+        });
+        emit({ type: 'camera_shake', strength: isBossDoor ? 0.35 : 0.22, duration: 0.3 });
 
         if (dest.kind === 'coconut') {
           state.gameStats.coconutsDestroyed += 1;
@@ -87,7 +93,7 @@ export function stepEncounters(
     }
   }
 
-  // 2. Check encounter group room clears (e.g. Dungeon1 hall & Temple1 gauntlet)
+  // 2. Check encounter group room clears (Dungeons 1–5, Temples 1–3, Snow ascent)
   const scene = getSceneDef(state.sceneId);
   const groupIds = new Set<string>();
   for (const spawn of scene.enemies) {
