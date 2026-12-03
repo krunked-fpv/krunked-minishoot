@@ -24,6 +24,31 @@ import { MODULE_COPY, POWER_COPY, SKILL_COPY, UI_STRINGS } from '../data/localiz
 import { RACE_COURSES } from '../data/races';
 import { getShopItemDef, getShopItemsForNpc } from '../data/shops';
 
+export const TOTAL_LORE_TABLETS = 5 as const;
+export const HOUSE_JARS_ACHIEVEMENT_COUNT = 6 as const;
+
+/** All 8 crystallized NPCs across the realm that must be shattered free for FreeAllNpc. */
+export const CRYSTALIZED_NPC_IDS: readonly NpcId[] = [
+  'Familly1',
+  'Familly2',
+  'Familly3',
+  'Explorer',
+  'Tiny',
+  'UnchosenPurple',
+  'UnchosenBlue',
+  'Turtle',
+] as const;
+
+export function countDestroyedHouseJars(state: SimState): number {
+  let count = 0;
+  for (const [id, opened] of Object.entries(state.openedDoors)) {
+    if (opened && id.includes('house_jar')) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 export function unlockAchievement(
   state: SimState,
   id: AchievementId,
@@ -143,7 +168,12 @@ export function grantPickupReward(
       state.player.energy = state.player.energyMax;
       emit({ type: 'sfx', sfx: 'PickupMajor', pos: fxPos });
       emit({ type: 'toast', text: 'Max Energy expanded (+1 Core)!', tone: 'reward' });
-      if (itemId === 'cave_extra_energy_secret') {
+      if (
+        itemId === 'cave_double_secret_energy' ||
+        itemId === 'cave_extra_energy_secret' ||
+        itemId === 'double_secret_energy' ||
+        itemId === 'double_secret'
+      ) {
         unlockAchievement(state, 'FindEnergyMaxInDoubleSecret', emit);
       }
       break;
@@ -186,6 +216,12 @@ export function grantPickupReward(
         emit({ type: 'toast', text: `Module Acquired: ${copy.name}`, tone: 'reward' });
         if (itemId === 'Rage') {
           unlockAchievement(state, 'FindModuleRage', emit);
+        } else if (itemId === 'CollectableScan') {
+          for (const reg of MAP_REGION_IDS) {
+            if (state.unlockedRegions[reg] === 'Unlocked') {
+              state.unlockedRegions[reg] = 'Scanned';
+            }
+          }
         }
       }
       break;
@@ -193,7 +229,9 @@ export function grantPickupReward(
 
     case 'MapFragment': {
       if (isMapRegionId(itemId)) {
-        state.unlockedRegions[itemId] = 'Unlocked';
+        state.unlockedRegions[itemId] = state.player.modulesOwned.CollectableScan
+          ? 'Scanned'
+          : 'Unlocked';
         emit({ type: 'sfx', sfx: 'PickupCollect', pos: fxPos });
         emit({ type: 'toast', text: `Region Chart unlocked: ${itemId}`, tone: 'info' });
       }
@@ -203,7 +241,11 @@ export function grantPickupReward(
     case 'LoreTablet': {
       state.player.loreTablets += safeAmount;
       emit({ type: 'sfx', sfx: 'PickupCollect', pos: fxPos });
-      emit({ type: 'toast', text: `Lore Tablet deciphered (${state.player.loreTablets})`, tone: 'info' });
+      emit({
+        type: 'toast',
+        text: `Lore Tablet deciphered (${state.player.loreTablets}/${TOTAL_LORE_TABLETS})`,
+        tone: 'info',
+      });
       break;
     }
 
@@ -234,7 +276,7 @@ export function grantPickupReward(
       state.player.scarabs += safeAmount;
       state.gameStats.scarabsCaught += safeAmount;
       emit({ type: 'sfx', sfx: 'ScarabCaught', pos: fxPos });
-      emit({ type: 'toast', text: `Golden Scarab caught! (${state.player.scarabs})`, tone: 'reward' });
+      emit({ type: 'toast', text: `Golden Scarab caught! (${state.gameStats.scarabsCaught}/18)`, tone: 'reward' });
       break;
     }
 
@@ -339,6 +381,8 @@ export function purchaseShopItem(
 
 /**
  * Evaluates all quantitative achievement invariants and unlocks any newly satisfied entries.
+ * Together with direct event triggers (UseGun, DowngradeOnce, FallInWater, FallFrom5thFloor,
+ * ListenBard), covers all 34 canonical ACHIEVEMENT_IDS.
  */
 export function checkAchievements(
   state: SimState,
@@ -360,8 +404,10 @@ export function checkAchievements(
   tryUnlock('BeatBossFinal', Boolean(state.defeatedBosses.Dungeon5_Boss4));
   tryUnlock('BeatBossTrueLast', Boolean(state.defeatedBosses.Snow_BossTrueLast));
 
-  // Completion difficulty achievements
-  const gameCompleted = Boolean(state.defeatedBosses.Dungeon5_Boss4 || state.defeatedBosses.Snow_BossTrueLast);
+  // Completion difficulty & ending achievements
+  const gameCompleted = Boolean(
+    state.defeatedBosses.Dungeon5_Boss4 || state.defeatedBosses.Snow_BossTrueLast,
+  );
   tryUnlock('CompleteGameEasy', gameCompleted);
   tryUnlock(
     'CompleteGameNormal',
@@ -373,27 +419,39 @@ export function checkAchievements(
   );
   tryUnlock('TheEnd', gameCompleted);
 
-  // Combat & world stats
+  // Combat, destructible & world stats
   tryUnlock('DestroyBigEnemies', state.gameStats.size3Destroyed >= 25);
   tryUnlock('DestroyCoconuts', state.gameStats.coconutsDestroyed >= 20);
+  tryUnlock('DestroyHouseJars', countDestroyedHouseJars(state) >= HOUSE_JARS_ACHIEVEMENT_COUNT);
   tryUnlock('Find3Scarab', state.gameStats.scarabsCaught >= 3);
   tryUnlock('FindAllScarabs', state.gameStats.scarabsCaught >= 18);
 
-  // Modules
+  // Modules & secret Energy Core
   tryUnlock('FindModuleRage', Boolean(state.player.modulesOwned.Rage));
   const allModulesOwned = MODULE_IDS.every((m) => state.player.modulesOwned[m]);
   tryUnlock('FindAllModules', allModulesOwned);
+  tryUnlock(
+    'FindEnergyMaxInDoubleSecret',
+    Boolean(
+      state.collectedWorldPickups.cave_double_secret_energy ||
+        state.collectedWorldPickups.cave_extra_energy_secret,
+    ),
+  );
 
-  // Lore
-  tryUnlock('ReadAllLore', state.player.loreTablets >= 4);
+  // Lore Tablets (all 5)
+  tryUnlock('ReadAllLore', state.player.loreTablets >= TOTAL_LORE_TABLETS);
 
-  // NPCs
+  // NPCs & Landmarks
   tryUnlock(
     'ReuniteFamilly',
     Boolean(state.freedNpcs.Familly1 && state.freedNpcs.Familly2 && state.freedNpcs.Familly3),
   );
+  const allCrystalizedFreed = CRYSTALIZED_NPC_IDS.every((npc) => state.freedNpcs[npc]);
   const allNpcsFreed = NPC_IDS.every((npc) => state.freedNpcs[npc]);
-  tryUnlock('FreeAllNpc', allNpcsFreed);
+  tryUnlock('FreeAllNpc', allCrystalizedFreed || allNpcsFreed);
+  tryUnlock('WakeUpTree', Boolean(state.openedDoors.ow_great_tree_knot));
+  tryUnlock('WakeUpTurtle', Boolean(state.freedNpcs.Turtle));
+  tryUnlock('MeetPrimordialScarab', Boolean(state.freedNpcs.PrimordialScarab));
 
   // Races
   const wonCount = RACE_COURSES.filter((r) => state.race.completedRaces[r.id]).length;
@@ -404,7 +462,10 @@ export function checkAchievements(
   const clearedStages = state.arena.stageCleared.filter(Boolean).length;
   const hitlessStages = state.arena.stageHitless.filter(Boolean).length;
   tryUnlock('CompleteArena', clearedStages >= ARENA_STAGE_COUNT);
-  tryUnlock('AllArenaMedals', clearedStages >= ARENA_STAGE_COUNT && hitlessStages >= ARENA_STAGE_COUNT);
+  tryUnlock(
+    'AllArenaMedals',
+    clearedStages >= ARENA_STAGE_COUNT && hitlessStages >= ARENA_STAGE_COUNT,
+  );
 
   return unlocked;
 }

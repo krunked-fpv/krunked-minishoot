@@ -77,7 +77,7 @@ export const ACHIEVEMENTS: Record<AchievementId, AchievementDef> = {
   DestroyHouseJars: {
     id: 'DestroyHouseJars',
     title: 'Pottery Menace',
-    description: 'Smash decorative jars inside sheltered chambers.',
+    description: 'Smash 6 decorative jars inside Town cottages and cavern shops.',
   },
   DowngradeOnce: {
     id: 'DowngradeOnce',
@@ -141,7 +141,7 @@ export const ACHIEVEMENTS: Record<AchievementId, AchievementDef> = {
   ReadAllLore: {
     id: 'ReadAllLore',
     title: 'Archivist of Light',
-    description: 'Discover and decipher every ancient Lore Tablet.',
+    description: 'Discover and decipher all 5 ancient Lore Tablets.',
   },
   ReuniteFamilly: {
     id: 'ReuniteFamilly',
@@ -184,6 +184,8 @@ export const ACHIEVEMENTS: Record<AchievementId, AchievementDef> = {
     description: 'Earn all 20 medals (Standard + Hitless) across all 10 Arena stages.',
   },
 } as const;
+
+export const ACHIEVEMENT_DEFS: Record<AchievementId, AchievementDef> = ACHIEVEMENTS;
 
 export const ALL_ACHIEVEMENT_LIST: readonly AchievementDef[] = ACHIEVEMENT_IDS.map(
   (id) => ACHIEVEMENTS[id],

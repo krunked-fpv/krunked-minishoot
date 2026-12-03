@@ -38,6 +38,10 @@ export const UI_STRINGS = {
   raceLose: 'Time expired! Try again from the starting gate.',
   arenaStageClear: 'Arena stage cleared!',
   arenaStageHitless: 'Hitless Perfection! Both medals awarded!',
+  greatTreeAwakened: 'The Great Tree awakens! The Forest canopy sings!',
+  turtleAwakened: 'Elder Sea Turtle awakens along the Sunlit Coast!',
+  towerFifthFloorFall: 'Skyward Plunge! Dropped from the 5th tier of Starlight Spire!',
+  doubleSecretFound: 'Secret behind a secret! Hidden Energy Core discovered!',
 } as const;
 
 export const REGION_NAMES: Record<MapRegionId, string> = {
@@ -218,6 +222,11 @@ export const LORE_TABLET_ENTRIES: readonly { readonly id: string; readonly title
     id: 'LorePickup4',
     title: 'Tablet IV — Monument of Silence',
     body: 'In the fourth keep, only a fallen guardian remains — a solemn reminder of what stirs beyond the Abyss.',
+  },
+  {
+    id: 'LorePickup5',
+    title: 'Tablet V — Crown Beyond Winter',
+    body: 'Above the Starlight Spire and the starless plateau, the Primordial Architect sleeps beneath alpine aurora awaiting dawn.',
   },
 ] as const;
 
