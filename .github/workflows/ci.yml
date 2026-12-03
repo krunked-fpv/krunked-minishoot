@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify zero retail or extracted assets tracked in git
+        shell: bash
+        run: |
+          set -euo pipefail
+          forbidden=$(git ls-files | grep -E '(^\.minishoot-assets/|\.(assets|resS|resource|fsb|bank)$|Assembly-CSharp\.dll$|^dna/|^export-dna\.ts$|^scripts/verify/playtest-100\.ts$|^scripts/verify/verify-all\.ts$)' || true)
+          if [ -n "$forbidden" ]; then
+            echo "ERROR: Forbidden retail, extracted, or local-only files tracked in git:"
+            echo "$forbidden"
+            exit 1
+          fi
+          extra_md=$(git ls-files '*.md' | grep -v '^README\.md$' || true)
+          if [ -n "$extra_md" ]; then
+            echo "ERROR: Local-only markdown files must not be tracked in git:"
+            echo "$extra_md"
+            exit 1
+          fi
+          echo "Git asset cleanliness check passed."
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit & simulation tests
+        run: npm run test
+
+      - name: Verify assets
+        run: npm run verify:assets
+
+      - name: Verify simulation
+        run: npm run verify:sim
+
+      - name: Production build
+        run: npm run build
+
+      - name: Verify zero retail or extracted assets in dist/
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -d "dist/.minishoot-assets" ] || [ -d "dist/__minishoot_pack__" ]; then
+            echo "ERROR: Local asset pack leaked into dist/"
+            exit 1
+          fi
+          leaked=$(find dist -type f | grep -E '(\.minishoot-assets|__minishoot_pack__|\.(assets|resS|resource|fsb|bank)$|Assembly-CSharp\.dll$)' || true)
+          if [ -n "$leaked" ]; then
+            echo "ERROR: Forbidden retail/extracted artifacts found in dist/:"
+            echo "$leaked"
+            exit 1
+          fi
+          echo "dist/ cleanliness check passed."
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build-and-verify
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
