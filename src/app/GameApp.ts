@@ -20,6 +20,7 @@ import {
   MAX_SUBSTEPS,
   MODULE_IDS,
   POWER_IDS,
+  SCENE_IDS,
   SIM_HZ,
   SKILL_IDS,
   createNeutralInputFrame,
@@ -223,7 +224,8 @@ export class GameApp {
         this.audio.playMusic('Credits', 0.8);
         this.refreshUiNow();
       },
-      onTeleportToCheckpoint: (cpId) => this.teleportToCheckpoint(cpId),
+      onTeleportToCheckpoint: (cpId, sceneId, pos) =>
+        this.teleportToCheckpoint(cpId, sceneId, pos),
       onStartArenaStage: (stageIndex) => this.startArenaStageAt(stageIndex),
     });
 
@@ -554,13 +556,28 @@ export class GameApp {
     this.refreshUiNow();
   }
 
-  public teleportToCheckpoint(checkpointId: string): void {
-    for (const sceneId of ['Overworld', 'Cave', 'Dungeon1', 'Temple1', 'CaveArena'] as SceneId[]) {
+  public teleportToCheckpoint(checkpointId: string, sceneId?: SceneId, pos?: Vec2): void {
+    if (sceneId) {
       const sc = getSceneDef(sceneId);
+      const cp = sc.checkpoints.find((c) => c.id === checkpointId);
+      const targetPos = pos ?? cp?.pos ?? sc.defaultSpawn;
+      this.state.activeCheckpointId = cp?.id ?? checkpointId;
+      this.state.discoveredCheckpoints[this.state.activeCheckpointId] = true;
+      this.warpToScene(sc.id, targetPos);
+      this.state.mode = 'Playing';
+      this.audio.playSfx('Teleport');
+      this.saveNow();
+      this.refreshUiNow();
+      return;
+    }
+
+    for (const sid of SCENE_IDS) {
+      const sc = getSceneDef(sid);
       const cp = sc.checkpoints.find((c) => c.id === checkpointId);
       if (cp) {
         this.state.activeCheckpointId = cp.id;
-        this.warpToScene(sc.id, cp.pos);
+        this.state.discoveredCheckpoints[cp.id] = true;
+        this.warpToScene(sc.id, pos ?? cp.pos);
         this.state.mode = 'Playing';
         this.audio.playSfx('Teleport');
         this.saveNow();
